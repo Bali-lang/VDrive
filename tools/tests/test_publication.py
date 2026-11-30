@@ -240,6 +240,37 @@ class PublicationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 REAL_GITHUB(repo)
 
+    def test_real_private_draft_is_found_when_by_tag_returns_404(self):
+        gh = REAL_GITHUB('owner/VDrive')
+        draft = {'id': 42, 'tag_name': 'v1.1.1', 'draft': True, 'assets': []}
+        with patch.object(gh, 'api', side_effect=[None, [draft]]) as api:
+            self.assertEqual(gh.release('v1.1.1'), draft)
+        self.assertEqual(api.call_args_list[1].args[0], 'releases?per_page=100&page=1')
+
+    def test_no_draft_means_missing_without_creating_anything(self):
+        gh = REAL_GITHUB('owner/VDrive')
+        with patch.object(gh, 'api', side_effect=[None, []]) as api:
+            self.assertIsNone(gh.release('v1.1.1'))
+        self.assertEqual(len(api.call_args_list), 2)
+
+    def test_draft_retry_can_retarget_only_identical_player_sources(self):
+        self.gh.releases['v1.1.1'] = {'id': 50, 'tag_name': 'v1.1.1', 'draft': True,
+            'target_commitish': 'b' * 40, 'assets': []}
+        pub.publish('owner/VDrive', self.out)
+        self.assertEqual(self.gh.releases['v1.1.1']['target_commitish'], COMMIT)
+
+    def test_draft_with_different_player_source_is_not_retargeted(self):
+        self.gh.releases['v1.1.1'] = {'id': 50, 'tag_name': 'v1.1.1', 'draft': True,
+            'target_commitish': 'b' * 40, 'assets': []}
+        def revision(*args):
+            if args[0] == 'rev-parse' and args[1].endswith(':source'):
+                return args[1][:40]
+            return COMMIT if args[0] == 'rev-parse' else ''
+        with patch.object(pub, 'git', side_effect=revision):
+            with self.assertRaisesRegex(ValueError, 'Draft release source differs'):
+                pub.publish('owner/VDrive', self.out)
+        self.assertEqual(self.gh.writes, [])
+
 
 REAL_GITHUB = pub.Github
 

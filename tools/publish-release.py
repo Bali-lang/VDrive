@@ -104,7 +104,9 @@ class Github:
             if missing and b'HTTP 404' in p.stderr:
                 return None
             # Do not relay server text or authentication diagnostics to public logs.
-            raise ValueError('GitHub operation failed (exit ' + str(p.returncode) + ')')
+            status = re.search(rb'HTTP (\d{3})', p.stderr)
+            detail = 'HTTP ' + status.group(1).decode() if status else 'exit ' + str(p.returncode)
+            raise ValueError('GitHub ' + args[0] + ' operation failed (' + detail + ')')
         return p.stdout
 
     def api(self, path, method='GET', body=None, missing=False):
@@ -120,7 +122,21 @@ class Github:
         return json.loads(data)
 
     def release(self, tag):
-        return self.api('releases/tags/' + tag, missing=True)
+        published = self.api('releases/tags/' + tag, missing=True)
+        if published is not None:
+            return published
+        # GitHub's by-tag endpoint excludes drafts, even for the owner.
+        # The authenticated list endpoint includes them and allows upload retries.
+        for page in range(1, 101):
+            rows = self.api('releases?per_page=100&page=' + str(page))
+            matches = [r for r in rows if r.get('tag_name') == tag]
+            if len(matches) > 1:
+                raise ValueError('Multiple releases use the same tag; review before publication')
+            if matches:
+                return matches[0]
+            if len(rows) < 100:
+                return None
+        raise ValueError('Release lookup exceeds the pagination limit')
 
     def asset_bytes(self, asset):
         return self.run('api', '--hostname', 'github.com', self.prefix + '/releases/assets/' + str(asset['id']),
@@ -191,13 +207,27 @@ def publish(repository, out):
     tag = 'v' + manifest['version']
     version_release = gh.release(tag)
     if version_release:
-        if not version_release.get('draft') or version_release.get('target_commitish') != commit:
+        retarget = False
+        if version_release.get('draft'):
+            old_commit = version_release.get('target_commitish')
+            if old_commit != commit:
+                if not re.fullmatch(r'[a-f0-9]{40}', old_commit or ''):
+                    raise ValueError('Draft release has an unexpected source reference')
+                for directory in ('source', 'release-inputs'):
+                    if git('rev-parse', old_commit + ':' + directory) != git('rev-parse', commit + ':' + directory):
+                        raise ValueError('Draft release source differs from the prepared packages')
+                retarget = True
+        else:
             remote = gh.api('commits/' + tag)
             if remote.get('sha') != commit:
-                raise ValueError('Existing release tag points at another source commit')
+                for directory in ('source', 'release-inputs'):
+                    if git('rev-parse', remote['sha'] + ':' + directory) != git('rev-parse', commit + ':' + directory):
+                        raise ValueError('Existing release tag contains different player sources')
         for asset in version_release['assets']:
             if asset['name'] in manifest['assets']:
                 gh.check_asset(asset, manifest['assets'][asset['name']])
+        if retarget:
+            gh.api('releases/' + str(version_release['id']), 'PATCH', {'target_commitish': commit})
     else:
         version_release = gh.api('releases', 'POST', {
             'tag_name': tag, 'target_commitish': commit,
