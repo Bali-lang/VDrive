@@ -60,4 +60,3 @@ VDrive основан на RideTube (https://github.com/JustAnotherPU/ridetube)
 
 Обращения по проекту и правам на материалы:
 https://github.com/Bali-lang/VDrive/issues
-Для закрытого репозитория требуется доступ к проекту.

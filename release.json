@@ -25,5 +25,10 @@
     "JustAnotherPU/ridetube"
   ],
   "hardwareVerificationAdded": false,
-  "releaseNote": "Локально проверенная версия 1.1.1; аппаратная проверка этой сборки на MGU ещё не выполнена."
+  "releaseNote": "Локально проверенная версия 1.1.1; аппаратная проверка этой сборки на MGU ещё не выполнена.",
+  "releaseDocumentsDirectory": "release-documents/1.1.1",
+  "publication": {
+    "repository": "Bali-lang/VDrive",
+    "visibility": "public"
+  }
 }

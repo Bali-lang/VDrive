@@ -112,10 +112,14 @@ def build():
             if row['kind'] == 'app':
                 row['icon'] = icon_name
                 row['iconSha256'] = sha(icon)
+    frozen_documents = cfg.get('releaseDocumentsDirectory')
     for rel in ['LICENSE', 'THIRD_PARTY_LICENSES', 'docs/LEGAL.ru.txt',
                 'docs/PRIVACY.ru.txt', 'docs/INSTALL.ru.txt']:
         dest = out / Path(rel).name
-        dest.write_bytes((ROOT / rel).read_bytes())
+        document = ROOT / frozen_documents / Path(rel).name if frozen_documents else ROOT / rel
+        if not document.resolve().is_relative_to(ROOT) or document.is_symlink():
+            raise ValueError('Unsafe release document path')
+        dest.write_bytes(document.read_bytes())
         assets.append(dest)
     notes = ('VDrive ' + version + '\n\n'
         'Независимое неофициальное приложение; не связано с VK и BMW.\n'

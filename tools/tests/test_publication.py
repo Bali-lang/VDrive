@@ -75,7 +75,8 @@ class FakeGithub:
         aid = self.next_id
         self.next_id += 1
         a = {'id': aid, 'name': name, 'size': len(data), 'digest': 'sha256:' + pub.sha(data),
-             'url': 'https://api.github.com/repos/' + self.repo + '/releases/assets/' + str(aid)}
+             'url': 'https://api.github.com/repos/' + self.repo + '/releases/assets/' + str(aid),
+             'browser_download_url': 'https://github.com/' + self.repo + '/releases/download/' + tag + '/' + name}
         rows.append(a)
         self.blobs[aid] = data
         return a
@@ -152,6 +153,41 @@ class PublicationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Private'):
             pub.publish('owner/VDrive', self.out)
         self.assertEqual(self.gh.writes, [])
+
+    def set_policy(self, repository, visibility):
+        p = self.root / 'release.json'
+        cfg = json.loads(p.read_text())
+        cfg['publication'] = {'repository': repository, 'visibility': visibility}
+        p.write_text(json.dumps(cfg))
+        self.manifest['releaseConfigSha256'] = pub.sha(p.read_bytes())
+        (self.out / 'manifest.json').write_text(json.dumps(self.manifest))
+
+    def test_public_release_uses_anonymous_browser_downloads(self):
+        self.set_policy('owner/VDrive', 'public')
+        self.gh.private = False
+        pub.publish('owner/VDrive', self.out)
+        catalog = json.loads((self.out / 'catalog.json').read_text())
+        self.assertTrue(catalog['components'][0]['artifact']['url'].startswith(
+            'https://github.com/owner/VDrive/releases/download/v1.1.1/'))
+
+    def test_development_candidate_cannot_be_published_to_public_target(self):
+        self.set_policy('owner/VDrive-dev', 'private')
+        self.gh.private = False
+        with self.assertRaisesRegex(ValueError, 'another repository'):
+            pub.publish('owner/VDrive', self.out)
+        self.assertEqual(self.gh.writes, [])
+
+    def test_public_target_policy_refuses_private_destination(self):
+        self.set_policy('owner/VDrive', 'public')
+        with self.assertRaisesRegex(ValueError, 'Public'):
+            pub.publish('owner/VDrive', self.out)
+        self.assertEqual(self.gh.writes, [])
+
+    def test_public_download_url_must_not_contain_a_token(self):
+        asset = {'id': 1, 'name': 'a.tgz', 'browser_download_url':
+            'https://github.com/owner/VDrive/releases/download/v1/a.tgz?token=secret'}
+        with self.assertRaises(ValueError):
+            pub.artifact_url(asset, 'owner/VDrive', False)
 
     def test_catalog_rejects_downgrade_before_any_mutation(self):
         previous = {'schema': 2, 'components': [component('1.2.0')]}

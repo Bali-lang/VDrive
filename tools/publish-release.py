@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from urllib.parse import urlsplit, unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -22,6 +23,22 @@ def semver(value):
     if not isinstance(value, str) or not re.fullmatch(r'\d+\.\d+\.\d+', value):
         raise ValueError('Invalid catalog version')
     return tuple(map(int, value.split('.')))
+
+
+def artifact_url(asset, repository, private):
+    if private:
+        expected = 'https://api.github.com/repos/' + repository + '/releases/assets/' + str(asset['id'])
+        if asset.get('url', '').lower() != expected.lower():
+            raise ValueError('Unexpected asset API URL')
+        return asset['url']
+    value = asset.get('browser_download_url', '')
+    u = urlsplit(value)
+    prefix = '/' + repository.lower() + '/releases/download/'
+    if (u.scheme != 'https' or u.hostname != 'github.com' or u.username or u.password
+            or u.query or u.fragment or not unquote(u.path).lower().startswith(prefix)
+            or unquote(u.path).split('/')[-1] != asset['name']):
+        raise ValueError('Unexpected public asset download URL')
+    return value
 
 
 def merge_catalog(previous, candidate):
@@ -183,8 +200,14 @@ def publish(repository, out):
         raise ValueError('Invalid source commit')
     gh = Github(repository)
     repo = gh.metadata()
-    if repo.get('private') is not True:
-        raise ValueError('Initial VDrive publication requires a Private repository')
+    cfg = json.loads((ROOT / 'release.json').read_text())
+    policy = cfg.get('publication', {})
+    expected_repository = policy.get('repository', repository)
+    visibility = policy.get('visibility', 'private')
+    if expected_repository.lower() != repository.lower():
+        raise ValueError('Release belongs to another repository')
+    if visibility not in ('private', 'public') or repo.get('private') != (visibility == 'private'):
+        raise ValueError('Publication requires a ' + visibility.capitalize() + ' repository')
     if not repo.get('permissions', {}).get('push'):
         raise ValueError('Repository write access required')
     gh.api('commits/' + commit)  # Fail before any writes if HEAD is not on GitHub.
@@ -243,14 +266,11 @@ def publish(repository, out):
                {'draft': False, 'make_latest': 'true', 'tag_name': tag})
     for row in catalog['components']:
         asset = uploaded[row['artifact']['name']]
-        expected_url = 'https://api.github.com/repos/' + repository + '/releases/assets/' + str(asset['id'])
-        if asset.get('url', '').lower() != expected_url.lower():
-            raise ValueError('Unexpected asset API URL')
-        row['artifact']['url'] = asset['url']
+        row['artifact']['url'] = artifact_url(asset, repository, repo['private'])
     catalog = merge_catalog(previous, catalog)
     catalog_release = existing_catalog or gh.api('releases', 'POST', {
         'tag_name': 'catalog', 'target_commitish': commit, 'name': 'MGU Store catalog',
-        'body': 'Private VDrive update source for MGU Store. Unofficial; independent of VK and BMW.',
+        'body': 'VDrive update source for MGU Store. Unofficial; independent of VK and BMW.',
         'draft': True, 'make_latest': 'false'})
     icon = out / manifest['icon']
     gh.ensure_asset('catalog', icon, {'size': icon.stat().st_size, 'sha256': sha(icon.read_bytes())}, catalog_release)
@@ -268,7 +288,7 @@ def publish(repository, out):
     final_asset = next(a for a in latest['assets'] if a['name'] == 'catalog.json')
     if gh.asset_bytes(final_asset) != final.read_bytes():
         raise ValueError('Published catalog readback differs')
-    print('Published private VDrive release and verified the MGU Store catalog.')
+    print('Published VDrive release and verified the MGU Store catalog (' + visibility + ').')
 
 
 if __name__ == '__main__':
