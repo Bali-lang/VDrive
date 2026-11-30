@@ -59,6 +59,12 @@ class FakeGithub:
             return r
         if path.startswith('releases/') and method == 'PATCH':
             r = next(r for r in self.releases.values() if r['id'] == int(path.split('/')[1]))
+            # Observed GitHub behavior: a target-only draft edit loses its tag.
+            if r.get('draft') and 'target_commitish' in body and 'tag_name' not in body:
+                old_tag = r['tag_name']
+                r['tag_name'] = 'untagged-test'
+                self.releases.pop(old_tag)
+                self.releases[r['tag_name']] = r
             r.update(body)
             return r
         raise AssertionError(path)
@@ -258,6 +264,7 @@ class PublicationTests(unittest.TestCase):
             'target_commitish': 'b' * 40, 'assets': []}
         pub.publish('owner/VDrive', self.out)
         self.assertEqual(self.gh.releases['v1.1.1']['target_commitish'], COMMIT)
+        self.assertEqual(self.gh.releases['v1.1.1']['tag_name'], 'v1.1.1')
 
     def test_draft_with_different_player_source_is_not_retargeted(self):
         self.gh.releases['v1.1.1'] = {'id': 50, 'tag_name': 'v1.1.1', 'draft': True,

@@ -227,7 +227,8 @@ def publish(repository, out):
             if asset['name'] in manifest['assets']:
                 gh.check_asset(asset, manifest['assets'][asset['name']])
         if retarget:
-            gh.api('releases/' + str(version_release['id']), 'PATCH', {'target_commitish': commit})
+            gh.api('releases/' + str(version_release['id']), 'PATCH',
+                   {'target_commitish': commit, 'tag_name': tag})
     else:
         version_release = gh.api('releases', 'POST', {
             'tag_name': tag, 'target_commitish': commit,
@@ -238,7 +239,8 @@ def publish(repository, out):
     for name, meta in manifest['assets'].items():
         uploaded[name] = gh.ensure_asset(tag, out / name, meta, version_release)
     if version_release.get('draft'):
-        gh.api('releases/' + str(version_release['id']), 'PATCH', {'draft': False, 'make_latest': 'true'})
+        gh.api('releases/' + str(version_release['id']), 'PATCH',
+               {'draft': False, 'make_latest': 'true', 'tag_name': tag})
     for row in catalog['components']:
         asset = uploaded[row['artifact']['name']]
         expected_url = 'https://api.github.com/repos/' + repository + '/releases/assets/' + str(asset['id'])
@@ -260,7 +262,8 @@ def publish(repository, out):
     else:
         gh.run('release', 'upload', 'catalog', str(final), '--repo', repository, '--clobber')
     if catalog_release.get('draft'):
-        gh.api('releases/' + str(catalog_release['id']), 'PATCH', {'draft': False, 'make_latest': 'false'})
+        gh.api('releases/' + str(catalog_release['id']), 'PATCH',
+               {'draft': False, 'make_latest': 'false', 'tag_name': 'catalog'})
     latest = gh.release('catalog')
     final_asset = next(a for a in latest['assets'] if a['name'] == 'catalog.json')
     if gh.asset_bytes(final_asset) != final.read_bytes():
