@@ -154,6 +154,18 @@ class PublicationTests(unittest.TestCase):
             pub.publish('owner/VDrive', self.out)
         self.assertEqual(self.gh.writes, [])
 
+    def test_actions_installation_token_can_omit_classic_user_permissions(self):
+        with patch.object(self.gh, 'metadata', return_value={'private': True, 'default_branch': 'main'}):
+            pub.publish('owner/VDrive', self.out)
+        self.assertFalse(self.gh.releases['v1.1.1']['draft'])
+
+    def test_explicit_repository_write_veto_prevents_mutation(self):
+        with patch.object(self.gh, 'metadata', return_value={
+                'private': True, 'default_branch': 'main', 'permissions': {'push': False}}):
+            with self.assertRaisesRegex(ValueError, 'write access'):
+                pub.publish('owner/VDrive', self.out)
+        self.assertEqual(self.gh.writes, [])
+
     def set_policy(self, repository, visibility):
         p = self.root / 'release.json'
         cfg = json.loads(p.read_text())

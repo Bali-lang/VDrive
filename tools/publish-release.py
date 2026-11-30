@@ -208,7 +208,10 @@ def publish(repository, out):
         raise ValueError('Release belongs to another repository')
     if visibility not in ('private', 'public') or repo.get('private') != (visibility == 'private'):
         raise ValueError('Publication requires a ' + visibility.capitalize() + ' repository')
-    if not repo.get('permissions', {}).get('push'):
+    # GitHub App installation tokens (including GITHUB_TOKEN) can omit this
+    # classic-user metadata. An explicit veto is authoritative; when absent,
+    # GitHub enforces Contents:write on each release/upload request itself.
+    if isinstance(repo.get('permissions'), dict) and repo['permissions'].get('push') is False:
         raise ValueError('Repository write access required')
     gh.api('commits/' + commit)  # Fail before any writes if HEAD is not on GitHub.
     catalog = json.loads((out / 'catalog.base.json').read_text())
