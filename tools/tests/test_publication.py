@@ -4,6 +4,7 @@ import copy
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -164,6 +165,21 @@ class PublicationTests(unittest.TestCase):
                 'private': True, 'default_branch': 'main', 'permissions': {'push': False}}):
             with self.assertRaisesRegex(ValueError, 'write access'):
                 pub.publish('owner/VDrive', self.out)
+        self.assertEqual(self.gh.writes, [])
+
+    def test_own_actions_contents_permission_is_not_classic_git_push_role(self):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'GITHUB_REPOSITORY': 'owner/VDrive'}):
+            with patch.object(self.gh, 'metadata', return_value={
+                    'private': True, 'default_branch': 'main', 'permissions': {'push': False}}):
+                pub.publish('owner/VDrive', self.out)
+        self.assertFalse(self.gh.releases['v1.1.1']['draft'])
+
+    def test_actions_context_does_not_override_another_repository_veto(self):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'GITHUB_REPOSITORY': 'owner/Other'}):
+            with patch.object(self.gh, 'metadata', return_value={
+                    'private': True, 'default_branch': 'main', 'permissions': {'push': False}}):
+                with self.assertRaisesRegex(ValueError, 'write access'):
+                    pub.publish('owner/VDrive', self.out)
         self.assertEqual(self.gh.writes, [])
 
     def set_policy(self, repository, visibility):
