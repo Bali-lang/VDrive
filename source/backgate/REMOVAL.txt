@@ -1,0 +1,11 @@
+VK Ride 0.3.7 retires physical BACK interception.
+
+The existing component id is kept as an update dependency so that the Store
+replaces installations of 0.3.4–0.3.6. The new component declares no units,
+drop-ins, preload libraries, or background services. The Store removes the
+previous version's unit and HMI drop-in; cleanup.js deletes only the retired
+VK Ride selector, socket, environment file and button assignment.
+
+The new video service never renews a BACK selector. A library already mapped
+into HMI passes new key presses through without one. It fully unloads at the
+next natural head-unit start; the installer does not restart HMI.

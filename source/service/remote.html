@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>VDrive</title>
+<style>body{margin:0;background:#0b111d;color:#f4f7fb;font:17px system-ui,sans-serif}main{max-width:540px;margin:0 auto;padding:32px 20px}h1{margin:8px 0 24px}b{color:#63aaff}section{background:#152033;padding:22px;border-radius:20px;margin:20px 0}label{display:block;margin-bottom:12px}input,textarea,button{box-sizing:border-box;width:100%;font:inherit;border-radius:12px;border:1px solid #334766;padding:14px;background:#0b111d;color:white}button{background:#0077ff;border:0;margin-top:14px;font-weight:650;cursor:pointer}textarea{min-height:110px;resize:vertical}p{line-height:1.5;color:#a9bad1}#status{min-height:26px;color:#c8dbff}small{color:#94a7c3}summary{cursor:pointer}button:disabled{opacity:.5}</style>
+<main><h1>VDrive</h1><p>Отправьте видео на экран автомобиля.</p><section><form id="send"><label for="text">Ссылка VK Видео или поиск</label><textarea id="text" placeholder="https://vkvideo.ru/video…" required maxlength="2048"></textarea><button>Открыть на MGU</button></form></section><p id="status" role="status"></p><p><small>Эта страница обслуживается вашим MGU. Интернет телефону нужен только для открытия ссылок .</small></p></main>
+<script>
+'use strict';
+(function(){
+var token=location.hash.slice(1),message=document.getElementById('status');
+if(history.replaceState)history.replaceState(null,'',location.pathname);
+function post(route,data){
+ if(!/^[0-9a-f]{32}$/.test(token)){message.textContent='Откройте свежий QR-код на экране MGU.';return Promise.reject(new Error('Нет кода подключения'));}
+ return fetch(route,{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(data),credentials:'omit',cache:'no-store'}).then(function(r){return r.json().then(function(body){if(!r.ok||body.error)throw new Error(body.error||'Ошибка соединения');return body;});});
+}
+document.getElementById('send').onsubmit=function(e){e.preventDefault();message.textContent='Передаю на автомобиль…';post('/api/send',{text:document.getElementById('text').value}).then(function(){message.textContent='Отправлено. Результат появится на MGU.';},function(e){message.textContent=e.message;});};
+
+})();
+</script></html>

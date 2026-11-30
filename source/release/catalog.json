@@ -1,0 +1,40 @@
+{
+  "schema": 2,
+  "components": [
+    {
+      "id": "maga_vkvideo",
+      "kind": "app",
+      "version": "1.1.1",
+      "title": "VDrive",
+      "description": "VDrive — VK Видео для BMW MGU / iDrive 7",
+      "requires": {
+        "maga-vkvideo-d": "1.1.1",
+        "mgu-render": "0.6.11",
+        "mgu-inputgate": "1.0.0"
+      },
+      "uninstallable": true,
+      "mguHmi": [
+        "ID7"
+      ],
+      "icon": "maga_vkvideo.png",
+      "iconSha256": "976c6087b179b43704712eb68781d918722add02c5146a0fb74581a8b7c4befe"
+    },
+    {
+      "id": "maga-vkvideo-d",
+      "kind": "tool",
+      "version": "1.1.1",
+      "title": "VDrive service",
+      "description": "VK Видео для BMW MGU / iDrive 7",
+      "requires": {
+        "mgu-deploy": "0.7.0",
+        "mgu-python": "1.0.2",
+        "jap-node22": "22.23.4",
+        "mgu-render": "0.6.11"
+      },
+      "uninstallable": true,
+      "mguHmi": [
+        "ID7"
+      ]
+    }
+  ]
+}

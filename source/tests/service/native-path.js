@@ -1,0 +1,62 @@
+'use strict';
+const assert=require('assert'),fs=require('fs'),os=require('os'),path=require('path'),cp=require('child_process');
+const {BackgroundButtons}=require('../../service/background_buttons');
+const retire=require('../../service/audio_retirement');
+const identity=require('../../service/audio_identity');
+const folder=fs.mkdtempSync(path.join(os.tmpdir(),'vk-audio-path-')),dir=path.join(folder,'AAAAAAAAAAA');
+fs.mkdirSync(dir);
+const file=path.join(dir,'audio.m4a');fs.writeFileSync(file,'test');
+const helper=cp.spawn('python3',['-I','-c',
+    'import ctypes, sys; ctypes.CDLL(None).prctl(15,b"mediaengine",0,0,0); f=open(sys.argv[1],"rb");print("ready",flush=True);sys.stdin.readline()',file]);
+async function run(){
+    await new Promise((ok,fail)=>{helper.stdout.once('data',ok);helper.once('error',fail);});
+    const row={mainConnectionID:3,sourceID:1046,sinkID:1024,connectionState:2};
+    let list=[row],name=file,state='PLAYER_STATE_PLAY',changes=[];
+    const get=async k=>k==='currentItemPath'?[{name:name}]:k==='playerState'?state:k==='currentItemMetadata'?[{key:'TITLE'}]:[];
+    const h={cacheDir:folder,id:3,file:file,mp:{getValue:get},cc:{getValue:async()=>list,
+        callMethod:async(k)=>{changes.push(k);return {amError:'E_OK'};}}};
+    const b=new BackgroundButtons({log:()=>{}});b.selected=async()=>({id:'media40',revision:b.revision});
+    assert.strictEqual(await b.proof(h,()=>true),'media40');
+    state='PLAYER_STATE_STOP';assert.strictEqual(await b.proof(h,()=>true,true),null);
+    await retire.guarded(h,()=>true);assert.deepStrictEqual(changes,[]);
+    state='PLAYER_STATE_PLAY';list=[row,Object.assign({},row,{mainConnectionID:9})];
+    assert.strictEqual(await b.proof(h,()=>true),null);
+    await retire.guarded(h,()=>true);assert.deepStrictEqual(changes,[]);
+    list=[row];name='/other';
+    assert.strictEqual(await b.proof(h,()=>true),null);
+    const Audio=require('../../service/player_core').Audio;
+    const a=new Audio({cacheDir:folder,foregroundSkip:true,log:()=>{}},{});
+    a.cc=h.cc;a.mp={getValue:get,callMethod:async k=>changes.push(k)};
+    a.connId=3;a.activeFile=file;a.fileRequested=true;
+    await a.release();assert.deepStrictEqual(changes,[]);assert.strictEqual(a.connId,null);
+    name=file;
+    assert.strictEqual(await identity.identity([{key:16,value:{stringValue:'/other'}}],h,state),null);
+    await retire.guarded(h,()=>true);assert.deepStrictEqual(changes,['disconnect']);
+    b.revision++;assert.strictEqual(await b.proof(h,()=>true),null);
+    const client={},fg={cc:h.cc,mp:h.mp,connId:3,activeFile:file};
+    const d={gen:5,state:'playing',client:client,cur:{id:'AAAAAAAAAAA'},audio:fg,log:()=>{}};
+    const routed=new BackgroundButtons(d);routed.routeUpdate([row]);
+    routed.selected=async()=>({unavailable:true,revision:routed.revision});
+    const hidden=Object.assign({},h,{client:client,gen:5,direction:'next',sourceRevision:undefined});
+    assert.strictEqual(await routed.proof(hidden,()=>true),null,'global CenterStack alone cannot select VK');
+    routed.forwarded('previous');
+    assert.strictEqual(await routed.proof(hidden,()=>true),null,'direction must match');
+    routed.forwarded('next');
+    assert.strictEqual(await routed.proof(hidden,()=>true),'mp40-forward:3');
+    assert.strictEqual(await routed.proof(Object.assign({},hidden,{nativeForward:null}),()=>true),null,'consumed press');
+    routed.selected=async()=>null;
+    assert.strictEqual(await routed.proof(hidden,()=>true),null,'foreign selection supersedes forwarded press');
+    routed.selected=async()=>({unavailable:true,revision:routed.revision});
+    routed.routeUpdate([]);routed.routeUpdate([row]);
+    assert.strictEqual(await routed.proof(hidden,()=>true),null,'reconnected route invalidates old ticket');
+    const opened=identity.fileStamp(file);
+    fs.unlinkSync(file);fs.writeFileSync(file,'new');
+    assert.strictEqual(await identity.identity([],Object.assign({},h,{opened}),state),'path');
+    assert.strictEqual(await identity.identity([],Object.assign({},h,{opened:identity.fileStamp(file)}),state),null);
+    assert.strictEqual(await identity.identity([],Object.assign({},h,{opened}),'PLAYER_STATE_STOP'),null);
+    assert.strictEqual(await identity.identity([],h,state),null);
+    console.log('PASS active native path with actual mediaengine FD; STOP, foreign, conflicting metadata, duplicate route, source ABA and replaced inode rejected');
+}
+run().catch(e=>{console.error(e);process.exitCode=1;}).then(()=>{
+    helper.stdin.end();for(const name of fs.readdirSync(dir))fs.unlinkSync(path.join(dir,name));fs.rmdirSync(dir);fs.rmdirSync(folder);
+});

@@ -1,0 +1,44 @@
+{
+  "id": "maga-vkvideo-back",
+  "kind": "tool",
+  "version": "0.3.7",
+  "title": "VK Ride: удаление перехвата BACK",
+  "description": "Удаляет прежний перехват BACK. Не содержит фоновых служб и библиотек HMI.",
+  "license": "GPL-3.0-or-later",
+  "requires": {
+    "mgu-deploy": "0.7.17",
+    "maga-vkvideo-d": "0.3.7"
+  },
+  "mguHmi": [
+    "ID7"
+  ],
+  "uninstallable": true,
+  "files": [
+    {
+      "path": "cleanup.js",
+      "mode": "0644"
+    },
+    {
+      "path": "REMOVAL.txt",
+      "mode": "0644"
+    },
+    {
+      "path": "corresponding-source.tgz",
+      "mode": "0644"
+    },
+    {
+      "path": "LICENSE",
+      "from": "../LICENSE",
+      "mode": "0644"
+    }
+  ],
+  "units": [],
+  "dropins": [],
+  "enable": [],
+  "restart": [],
+  "recmgr": [],
+  "activate": [
+    "node",
+    "cleanup.js"
+  ]
+}

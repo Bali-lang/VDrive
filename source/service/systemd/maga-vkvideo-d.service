@@ -1,0 +1,22 @@
+[Unit]
+Description=VDrive: VK Video player for BMW MGU
+RequiresMountsFor=/var/opt
+After=local-fs.target jap-wireproxy.service
+
+[Service]
+User=root
+ExecStartPre=/bin/rm -f /run/maga-vkvideo-d/back.lease /run/maga-vkvideo-d/back.lease.tmp /run/maga-vkvideo-d/back.sock /var/opt/maga-vkvideo-d/state/back-button.json /var/opt/maga-vkvideo-d/state/back-button.json.tmp
+ExecStartPre=/bin/sh -c 'mkdir -p /var/opt/maga-vkvideo-d/cache /var/opt/maga-vkvideo-d/log /var/opt/maga-vkvideo-d/state /var/opt/maga-vkvideo-d/conf; chmod 0711 /var/opt/maga-vkvideo-d /var/opt/maga-vkvideo-d/cache /var/opt/maga-vkvideo-d/conf; chmod 0700 /var/opt/maga-vkvideo-d/state'
+# BMW's /usr/lib/someip.node is built for the firmware's Node 8 ABI.
+ExecStart=/usr/bin/node --max-http-header-size=65536 /var/opt/maga-vkvideo-d/current/daemon.js
+RuntimeDirectory=maga-vkvideo-d
+RuntimeDirectoryMode=0755
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=6
+MemoryLimit=268435456
+TasksMax=64
+LimitCORE=1
+
+[Install]
+WantedBy=multi-user.target

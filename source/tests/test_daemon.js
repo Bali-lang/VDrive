@@ -1,0 +1,61 @@
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const api = require('../service/daemon');
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-daemon-test-'));
+const item = { vk_id: '-12345_456239001', url: 'https://vkvideo.ru/video-12345_456239001', title: 'BMW', channel: 'Канал', duration_s: 40, meta: [] };
+let calls = [], events = [];
+const daemon = api.create({root: root, wireguardInstalled: false, player: {noSetuid: true, log: () => {}}, backend: async (method, data) => {
+    calls.push(method);
+    if (method === 'account') return { name: 'Тест', user_id: 5 };
+    return method === 'video' ? item : [item];
+}});
+daemon.emit = event => events.push(event);
+(async () => {
+    assert.strictEqual(api.key(item.vk_id), 'wY4JROc2qjH'); // shared with the Python worker's reference keys
+    await daemon.onLine(JSON.stringify({cmd:'feed',which:'home'}));
+    let feed = events.find(x=>x.ev==='feed');
+    assert.strictEqual(feed.items[0].title,'BMW');
+    const id = feed.items[0].id;
+    assert(/^[A-Za-z0-9_-]{11}$/.test(id));
+    daemon.onLine(JSON.stringify({cmd:'favorite',id:id}));
+    daemon.onLine(JSON.stringify({cmd:'hello'}));
+    assert(events.some(x=>x.ev==='favorites'&&x.ids.indexOf(id)>=0),'reconnected UI receives saved favorite state');
+    await daemon.onLine(JSON.stringify({cmd:'feed',which:'favorites'}));
+    assert.strictEqual(events.filter(x=>x.ev==='feed').pop().items[0].id,id);
+    daemon.onLine(JSON.stringify({cmd:'network',mode:'wireguard'}));
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(root,'conf/config.json'))).proxy,'socks5h://127.0.0.2:1065');
+    daemon.onLine(JSON.stringify({cmd:'network',mode:'http://evil.test'}));
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(root,'conf/config.json'))).proxy,'socks5h://127.0.0.2:1065');
+    await daemon.search(item.url,true);
+    assert(events.some(x=>x.ev==='opened'&&x.item.id===id));
+    const before=calls.length;
+    daemon.onLine(JSON.stringify({cmd:'send_logs',app:'x'}));
+    assert.strictEqual(calls.length,before);
+    assert(events.some(x=>x.ev==='error'&&x.msg==='Неизвестная команда'));
+    assert.throws(()=>api.key('../../etc/passwd'));
+    assert.strictEqual(daemon.certTime(),null);
+    assert.strictEqual(daemon.opts.spare,false);
+    const networkRoot = path.join(root,'network-migration');
+    fs.mkdirSync(path.join(networkRoot,'conf'),{recursive:true});
+    fs.writeFileSync(path.join(networkRoot,'conf/config.json'),JSON.stringify({proxy:'',token:''}));
+    const createNetwork = installed => api.create({root:networkRoot,wireguardInstalled:installed,
+        player:{noSetuid:true,log:()=>{}},backend:async()=>[]});
+    const migrated = createNetwork(true);
+    migrated.snapshot();
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(networkRoot,'conf/config.json'))).proxy,'socks5h://127.0.0.2:1065');
+    migrated.onLine(JSON.stringify({cmd:'network',mode:'direct'}));
+    createNetwork(true).snapshot();
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(networkRoot,'conf/config.json'))).proxy,'');
+    let finishOldFeed;
+    const pending = api.create({root:path.join(root,'pending-network'),wireguardInstalled:false,
+        player:{noSetuid:true,log:()=>{}},backend:()=>new Promise(resolve=>{finishOldFeed=resolve;})});
+    const pendingEvents=[];pending.emit=e=>pendingEvents.push(e);
+    const oldFeed=pending.feed('home');
+    pending.onLine(JSON.stringify({cmd:'network',mode:'wireguard'}));
+    finishOldFeed([item]);await oldFeed;
+    assert(!pendingEvents.some(e=>e.ev==='feed'),'old network responses cannot overwrite the current catalogue');
+    console.log('PASS: catalogue, saved videos, proxy selection, phone links, command isolation');
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{fs.rmSync(root,{recursive:true,force:true});});

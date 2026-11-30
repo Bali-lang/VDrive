@@ -1,0 +1,248 @@
+{
+  "id": "maga-vkvideo-d",
+  "kind": "tool",
+  "version": "1.1.1",
+  "title": "VDrive service",
+  "description": "VK Видео: потоковый плеер, поиск, QR-вход, подписки, библиотека и ссылки с телефона.",
+  "files": [
+    {
+      "path": "account.js",
+      "mode": "0644"
+    },
+    {
+      "path": "audio_prefetch.js",
+      "mode": "0644"
+    },
+    {
+      "path": "audio_identity.js",
+      "mode": "0644"
+    },
+    {
+      "path": "idle_route.js",
+      "mode": "0644"
+    },
+    {
+      "path": "audio_lease.js",
+      "mode": "0644"
+    },
+    {
+      "path": "audio_position.js",
+      "mode": "0644"
+    },
+    {
+      "path": "seek_restart.js",
+      "mode": "0644"
+    },
+    {
+      "path": "seek_diagnostics.js",
+      "mode": "0644",
+      "from": "seek_diagnostics.js"
+    },
+    {
+      "path": "diagnostics.js",
+      "mode": "0644",
+      "from": "diagnostics.js"
+    },
+    {
+      "path": "backend.py",
+      "mode": "0644"
+    },
+    {
+      "path": "buffering.js",
+      "mode": "0644"
+    },
+    {
+      "path": "catalog.py",
+      "mode": "0644"
+    },
+    {
+      "path": "check.sh",
+      "mode": "0755"
+    },
+    {
+      "path": "dash_seek.py",
+      "mode": "0644"
+    },
+    {
+      "path": "daemon.js",
+      "mode": "0644"
+    },
+    {
+      "path": "handoff.js",
+      "mode": "0644"
+    },
+    {
+      "path": "health.js",
+      "mode": "0644"
+    },
+    {
+      "path": "library.py",
+      "mode": "0644"
+    },
+    {
+      "path": "mp4.py",
+      "mode": "0644"
+    },
+    {
+      "path": "mp4_core.py",
+      "mode": "0644"
+    },
+    {
+      "path": "oapgen.js",
+      "mode": "0644"
+    },
+    {
+      "path": "source_height.js",
+      "mode": "0644"
+    },
+    {
+      "path": "player_core.js",
+      "mode": "0644"
+    },
+    {
+      "path": "remote-strings.json",
+      "mode": "0644"
+    },
+    {
+      "path": "remote.html",
+      "mode": "0644"
+    },
+    {
+      "path": "remote.js",
+      "mode": "0644"
+    },
+    {
+      "path": "adaptive_video.py",
+      "mode": "0644"
+    },
+    {
+      "path": "streaming.py",
+      "mode": "0644"
+    },
+    {
+      "path": "thumb.js",
+      "mode": "0644"
+    },
+    {
+      "path": "thumb_worker.js",
+      "mode": "0644"
+    },
+    {
+      "path": "transport.py",
+      "mode": "0644"
+    },
+    {
+      "path": "uplink_dns.py",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/jpeg-js/LICENSE",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/jpeg-js/decoder.js",
+      "mode": "0644"
+    },
+    {
+      "path": "vfetch.py",
+      "mode": "0644"
+    },
+    {
+      "path": "vk_auth.py",
+      "mode": "0644"
+    },
+    {
+      "path": "ytdec",
+      "mode": "0755"
+    },
+    {
+      "path": "ytdlp.pyz",
+      "mode": "0644"
+    },
+    {
+      "path": "LICENSE",
+      "mode": "0644"
+    },
+    {
+      "path": "THIRD_PARTY_LICENSES",
+      "mode": "0644"
+    },
+    {
+      "path": "corresponding-source.tgz",
+      "mode": "0644"
+    },
+    {
+      "path": "media_buttons.js",
+      "mode": "0644"
+    },
+    {
+      "path": "FFMPEG-LICENSE",
+      "mode": "0644"
+    },
+    {
+      "path": "live_player.js",
+      "mode": "0644"
+    },
+    {
+      "path": "vk_live_fetch.py",
+      "mode": "0644"
+    },
+    {
+      "path": "live_windows.py",
+      "mode": "0644"
+    },
+    {
+      "path": "live-remux",
+      "mode": "0755"
+    },
+    {
+      "path": "front_playback.js",
+      "mode": "0644"
+    },
+    {
+      "path": "background_buttons.js",
+      "mode": "0644"
+    },
+    {
+      "path": "metadata_config.js",
+      "mode": "0644"
+    },
+    {
+      "path": "audio_retirement.js",
+      "mode": "0644"
+    },
+    {
+      "path": "native_playlist.js",
+      "mode": "0644"
+    },
+    {
+      "path": "native_retire.js",
+      "mode": "0644"
+    }
+  ],
+  "units": [
+    {
+      "name": "maga-vkvideo-d.service"
+    }
+  ],
+  "enable": [
+    {
+      "unit": "maga-vkvideo-d.service",
+      "target": "multi-user.target"
+    }
+  ],
+  "recmgr": [
+    "maga-vkvideo-d"
+  ],
+  "restart": [
+    "maga-vkvideo-d.service"
+  ],
+  "internet": true,
+  "uids": "state/internet-uids",
+  "mguHmi": [
+    "ID7"
+  ],
+  "check": [
+    "check.sh"
+  ]
+}

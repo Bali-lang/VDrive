@@ -1,0 +1,27 @@
+'use strict';
+const assert=require('assert'),ui=require('./test_ui');
+const View=require('../apps/maga_vkvideo/view');
+const h=ui.harness(),first=ui.item(96);
+first.title='Название выбранного ролика';
+h.emit({ev:'feed',which:'home',items:[first]});
+h.press('video:'+first.id);
+h.emit({ev:'state',state:'preparing',id:first.id,title:first.id,pct:15});
+assert(h.cv.textCalls.includes(first.title),'known catalogue title survives an ID placeholder');
+assert(!h.cv.textCalls.includes(first.id),'internal ID is not painted in the player');
+h.emit({ev:'state',state:'playing',id:first.id,title:'Уточнённое название'});
+assert(h.cv.textCalls.includes('Уточнённое название'));
+const unknown=ui.item(97).id;
+h.emit({ev:'state',state:'playing',id:unknown,title:unknown});
+assert(h.cv.textCalls.includes('Загрузка видео…'));
+assert(!h.cv.textCalls.includes(unknown));
+h.press('player:details');assert(!h.state.detail.text.includes(unknown));h.back();
+h.press('player:fullscreen');
+assert(!h.cv.textCalls.includes(unknown),'fullscreen hides a raw ID too');
+assert(h.cv.textCalls.includes('Загрузка видео…'));
+h.emit({ev:'state',state:'playing',id:unknown,title:'ABCDEFGHIJK'});
+assert(h.cv.textCalls.includes('ABCDEFGHIJK'),'a real 11-character title is retained');
+h.back();h.back();
+assert(h.cv.textCalls.includes('ABCDEFGHIJK'),'mini player uses the resolved title');
+assert.strictEqual(View.playerTitle({player:{id:unknown,title:unknown},currentItem:{id:first.id,title:first.title}},'Видео'),'Видео',
+    'a new unknown video never inherits a different video title');
+console.log('PASS player titles: clicked title, hidden ID placeholder, later metadata, unknown queue item, details, fullscreen, mini player and real short titles');

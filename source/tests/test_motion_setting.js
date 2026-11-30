@@ -1,0 +1,46 @@
+'use strict';
+const assert=require('assert'),fs=require('fs'),path=require('path'),ui=require('./test_ui');
+function playing(settings){
+    const h=ui.harness({realParked:true,settings:settings}),item=ui.item(99);
+    h.emit({ev:'feed',which:'home',items:[item]});h.press('video:'+item.id);
+    h.emit({ev:'state',state:'playing',id:item.id,title:'Passenger test'});h.attachController();return h;
+}
+(()=>{
+    const spec=JSON.parse(fs.readFileSync(path.join(__dirname,'../apps/maga_vkvideo/app.json')));
+    const setting=spec.settings.find(x=>x.key==='allowVideoInMotion');
+    assert(setting&&setting.type==='bool'&&setting.default===false);
+    const values={quality:'480'},h=playing(values);
+    assert(!h.state.allowVideoInMotion && h.state.moving && !h.state.videoVisible,'default unknown speed blocks video');
+    h.speed(640);assert(!h.state.videoVisible);assert.strictEqual(h.last('video').on,false);
+    h.press('nav:settings');ui.safeTargets(h);
+    assert(h.cv.textCalls.includes('Разрешить видео в движении'));
+    const row=h.targets().find(t=>t.key==='motion:allow');
+    h.controller.focusPage(row.key);h.knobPress();
+    assert(h.state.motionAsk && !h.state.allowVideoInMotion);
+    const staleConfirm=h.targets().find(t=>t.key==='motion:confirm').run;
+    assert(h.back());assert.strictEqual(h.state.mode,'settings');assert(!h.state.motionAsk);
+    assert.strictEqual(h.state.focus,'motion:allow');staleConfirm();assert(!values.allowVideoInMotion);
+    h.press('motion:allow');h.press('nav:home');h.press('nav:settings');assert(!h.state.motionAsk);
+    h.press('motion:allow');h.visibility(false,false);h.visibility(true,true);assert(!h.state.motionAsk);
+    h.press('motion:allow');h.emit({ev:'disconnected'});h.emit({ev:'connected'});assert(!h.state.motionAsk);
+    h.press('motion:allow');h.press('motion:cancel');assert(!h.state.motionAsk && !values.allowVideoInMotion);
+    h.press('motion:allow');h.controller.focusPage('motion:confirm');h.knobPress();assert(h.state.allowVideoInMotion);
+    assert.strictEqual(values.allowVideoInMotion,true,'opt-in is saved through the app settings store');
+    h.back();h.press('mini:open');assert(h.state.videoVisible);assert(h.state.moving);
+    assert.strictEqual(h.last('video').on,true);assert(!h.cv.textCalls.includes('Аудиорежим'));
+    h.press('player:fullscreen');assert(h.state.fullscreen);h.advance(5001);
+    assert(h.state.videoVisible && h.state.fullscreen,'explicit preference also covers stale speed');
+    const stop=h.commandsOf('stop').length,pause=h.commandsOf('pause').length,drop=h.drops.length;
+    h.changeSetting('allowVideoInMotion',false);
+    assert(!h.state.videoVisible&&!h.state.fullscreen);assert(h.drops.length>drop);assert.strictEqual(h.last('video').on,false);
+    assert.strictEqual(h.commandsOf('stop').length,stop);assert.strictEqual(h.commandsOf('pause').length,pause,'turning permission off keeps audio');
+    h.changeSetting('allowVideoInMotion',true);assert(h.state.videoVisible);
+    h.visibility(false,true);assert(!h.state.videoVisible);assert.strictEqual(h.last('video').on,false);
+    h.visibility(true,false);assert(!h.state.videoVisible,'opt-in never bypasses foreground focus');
+    h.visibility(true,true);assert(h.state.videoVisible);
+    const spells=h.spellCalls;h.actions.search();h.tick();assert.strictEqual(h.spellCalls,spells,'keyboard still uses the actual parked check');
+    h.advance(7000);h.press('nav:profile');h.press('auth:start');assert(!h.last('auth_start'),'video opt-in does not change QR login checks');
+    const restored=playing(values);assert(restored.state.allowVideoInMotion && restored.state.videoVisible,'preference restores on app startup');
+    const invalid=playing({quality:'480',allowVideoInMotion:'true'});assert(!invalid.state.allowVideoInMotion && !invalid.state.videoVisible,'only a boolean true enables motion video');
+    console.log('PASS: default-off saved motion-video setting, real iDrive toggle, normal/fullscreen video, immediate disable, stale speed, restored preference, foreground/audio/keyboard/auth checks');
+})();

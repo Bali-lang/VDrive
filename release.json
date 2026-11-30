@@ -1,0 +1,29 @@
+{
+  "version": "1.1.1",
+  "sourceDirectory": "source",
+  "binaryDirectory": "release-inputs",
+  "sourceFileCount": 311,
+  "sourceInventorySha256": "c6553fdbed89a09183a9cf9e0907c38dc53e52d82ee74c3d5784b38ee709290a",
+  "usbArchive": {
+    "name": "VDrive-1.1.1-mgu-store.zip",
+    "size": 35414243,
+    "sha256": "8541962519c5e8eeab031511e4904b3bf9d80009d6ae02d80329ce7e680152cd"
+  },
+  "components": {
+    "maga_vkvideo": {
+      "size": 2315119,
+      "sha256": "36bb51cce1468b6fa2d26ef9178523528d124ad8b7e58618a438bdb24bbc926f"
+    },
+    "maga-vkvideo-d": {
+      "size": 33092762,
+      "sha256": "2ff0315b9c45fb4ae056caf2fdabc9c19f381e14214a1b001a8ae615ba75067f"
+    }
+  },
+  "requiredSourceRepos": [
+    "robertnisipeanu/mgu-store",
+    "cauliflowermossgrape/idrive7-apps",
+    "JustAnotherPU/ridetube"
+  ],
+  "hardwareVerificationAdded": false,
+  "releaseNote": "Локально проверенная версия 1.1.1; аппаратная проверка этой сборки на MGU ещё не выполнена."
+}

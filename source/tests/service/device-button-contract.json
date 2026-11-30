@@ -1,0 +1,160 @@
+{
+  "events": {
+    "buttonEventForward": {
+      "id": 33544,
+      "groups": [
+        106
+      ],
+      "schema": {
+        "t": "Struct",
+        "e": [
+          {
+            "n": "button",
+            "t": "Enum",
+            "w": 1,
+            "e": {
+              "BACK": 17,
+              "CHAPTER_NEXT": 10,
+              "CHAPTER_PREV": 9,
+              "COLOR_0": 25,
+              "COLOR_1": 26,
+              "COLOR_2": 27,
+              "COLOR_3": 28,
+              "DOWN": 21,
+              "ENTER": 16,
+              "FAST_BWD": 4,
+              "FAST_FWD": 3,
+              "INTERACTIVE_POPUP_OFF": 40,
+              "INTERACTIVE_POPUP_ON": 39,
+              "ITEM_NEXT": 6,
+              "ITEM_PREV": 5,
+              "LEFT": 23,
+              "NUM0": 29,
+              "NUM1": 30,
+              "NUM2": 31,
+              "NUM3": 32,
+              "NUM4": 33,
+              "NUM5": 34,
+              "NUM6": 35,
+              "NUM7": 36,
+              "NUM8": 37,
+              "NUM9": 38,
+              "PAUSE": 1,
+              "PLAY": 0,
+              "PLAYBACKSPEED_DECREASE": 12,
+              "PLAYBACKSPEED_INCREASE": 11,
+              "PLAYBACKSPEED_NORMAL": 13,
+              "REPEAT": 15,
+              "RIGHT": 22,
+              "ROOT": 19,
+              "SCAN_NEXT": 8,
+              "SCAN_PREV": 7,
+              "SHUFFLE": 14,
+              "STILL_OFF": 43,
+              "STOP": 2,
+              "SUBMENU": 24,
+              "SUBPICTURE_OFF": 42,
+              "SUBPICTURE_ON": 41,
+              "TITLE": 18,
+              "UP": 20
+            }
+          },
+          {
+            "n": "action",
+            "t": "Enum",
+            "w": 1,
+            "e": {
+              "PRESS": 0,
+              "RELEASE": 1
+            }
+          }
+        ]
+      },
+      "reliable": true
+    }
+  },
+  "fields": {
+    "configureButtonEventForwarding": {
+      "schema": {
+        "n": "ButtonArray",
+        "t": "ArrayD",
+        "nl": 0,
+        "xl": 50,
+        "e": {
+          "t": "Enum",
+          "w": 1,
+          "e": {
+            "BACK": 17,
+            "CHAPTER_NEXT": 10,
+            "CHAPTER_PREV": 9,
+            "COLOR_0": 25,
+            "COLOR_1": 26,
+            "COLOR_2": 27,
+            "COLOR_3": 28,
+            "DOWN": 21,
+            "ENTER": 16,
+            "FAST_BWD": 4,
+            "FAST_FWD": 3,
+            "INTERACTIVE_POPUP_OFF": 40,
+            "INTERACTIVE_POPUP_ON": 39,
+            "ITEM_NEXT": 6,
+            "ITEM_PREV": 5,
+            "LEFT": 23,
+            "NUM0": 29,
+            "NUM1": 30,
+            "NUM2": 31,
+            "NUM3": 32,
+            "NUM4": 33,
+            "NUM5": 34,
+            "NUM6": 35,
+            "NUM7": 36,
+            "NUM8": 37,
+            "NUM9": 38,
+            "PAUSE": 1,
+            "PLAY": 0,
+            "PLAYBACKSPEED_DECREASE": 12,
+            "PLAYBACKSPEED_INCREASE": 11,
+            "PLAYBACKSPEED_NORMAL": 13,
+            "REPEAT": 15,
+            "RIGHT": 22,
+            "ROOT": 19,
+            "SCAN_NEXT": 8,
+            "SCAN_PREV": 7,
+            "SHUFFLE": 14,
+            "STILL_OFF": 43,
+            "STOP": 2,
+            "SUBMENU": 24,
+            "SUBPICTURE_OFF": 42,
+            "SUBPICTURE_ON": 41,
+            "TITLE": 18,
+            "UP": 20
+          }
+        }
+      },
+      "getter": {
+        "id": 520,
+        "reliable": true
+      },
+      "setter": {
+        "id": 536,
+        "reliable": true
+      }
+    }
+  },
+  "serviceId": 45122,
+  "instances": {
+    "OapGenericMedia": 40
+  },
+  "version": {
+    "major": 2,
+    "minor": 0
+  },
+  "eventGroups": {
+    "fields": {},
+    "events": {
+      "33544": [
+        106
+      ]
+    }
+  }
+}

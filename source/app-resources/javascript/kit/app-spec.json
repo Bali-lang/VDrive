@@ -1,0 +1,91 @@
+{
+  "id": "maga_vkvideo",
+  "title": "VDrive",
+  "version": "1.1.1",
+  "screens": [
+    {
+      "name": "VIEW",
+      "kind": "canvas",
+      "title": "VDrive",
+      "hmi": false,
+      "fill": true,
+      "contentLeft": 120,
+      "safeLeft": 42,
+      "bg": "#0b111d",
+      "buttons": [
+        [
+          "BTN_FIND",
+          "Поиск"
+        ],
+        [
+          "BTN_PLAY",
+          "Пауза"
+        ],
+        [
+          "BTN_RW",
+          "−10 с"
+        ],
+        [
+          "BTN_FF",
+          "+10 с"
+        ],
+        [
+          "BTN_LIST",
+          "Главная"
+        ]
+      ]
+    }
+  ],
+  "popups": null,
+  "settings": [
+    {
+      "key": "quality",
+      "label": "Качество видео",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Авто"
+        ],
+        [
+          "360",
+          "360p"
+        ],
+        [
+          "480",
+          "480p"
+        ],
+        [
+          "720",
+          "720p"
+        ]
+      ]
+    },
+    {
+      "key": "allowVideoInMotion",
+      "label": "Разрешить видео в движении",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "videoFill",
+      "label": "Заполнить экран",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "autoplay",
+      "label": "Автоплей следующего",
+      "type": "bool",
+      "default": true
+    }
+  ],
+  "config": null,
+  "startWidget": null,
+  "stateIds": {
+    "VIEW": 1,
+    "SETTINGS": 12
+  },
+  "nativeSettings": false
+}

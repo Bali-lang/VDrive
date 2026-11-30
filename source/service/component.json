@@ -1,0 +1,301 @@
+{
+  "id": "maga-vkvideo-d",
+  "kind": "tool",
+  "version": "1.1.1",
+  "license": "GPL-3.0-or-later",
+  "title": "VDrive service",
+  "description": "VK Видео: потоковый плеер, поиск, QR-вход, подписки, библиотека и ссылки с телефона.",
+  "requires": {
+    "mgu-deploy": "0.7.0",
+    "mgu-python": "1.0.2",
+    "jap-node22": "22.23.4",
+    "mgu-render": "0.6.11"
+  },
+  "uninstallable": true,
+  "internet": true,
+  "uids": "state/internet-uids",
+  "mguHmi": [
+    "ID7"
+  ],
+  "files": [
+    {
+      "path": "account.js",
+      "mode": "0644",
+      "from": "account.js"
+    },
+    {
+      "path": "audio_prefetch.js",
+      "mode": "0644",
+      "from": "audio_prefetch.js"
+    },
+    {
+      "path": "audio_identity.js",
+      "mode": "0644",
+      "from": "audio_identity.js"
+    },
+    {
+      "path": "idle_route.js",
+      "mode": "0644"
+    },
+    {
+      "path": "audio_lease.js",
+      "mode": "0644",
+      "from": "audio_lease.js"
+    },
+    {
+      "path": "audio_position.js",
+      "mode": "0644",
+      "from": "audio_position.js"
+    },
+    {
+      "path": "seek_restart.js",
+      "mode": "0644",
+      "from": "seek_restart.js"
+    },
+    {
+      "path": "seek_diagnostics.js",
+      "mode": "0644",
+      "from": "seek_diagnostics.js"
+    },
+    {
+      "path": "diagnostics.js",
+      "mode": "0644",
+      "from": "diagnostics.js"
+    },
+    {
+      "path": "backend.py",
+      "mode": "0644",
+      "from": "backend.py"
+    },
+    {
+      "path": "buffering.js",
+      "mode": "0644",
+      "from": "buffering.js"
+    },
+    {
+      "path": "catalog.py",
+      "mode": "0644",
+      "from": "catalog.py"
+    },
+    {
+      "path": "check.sh",
+      "mode": "0755",
+      "from": "check.sh"
+    },
+    {
+      "path": "daemon.js",
+      "mode": "0644",
+      "from": "daemon.js"
+    },
+    {
+      "path": "handoff.js",
+      "mode": "0644",
+      "from": "handoff.js"
+    },
+    {
+      "path": "health.js",
+      "mode": "0644",
+      "from": "health.js"
+    },
+    {
+      "path": "library.py",
+      "mode": "0644",
+      "from": "library.py"
+    },
+    {
+      "path": "mp4.py",
+      "mode": "0644",
+      "from": "mp4.py"
+    },
+    {
+      "path": "mp4_core.py",
+      "mode": "0644",
+      "from": "mp4_core.py"
+    },
+    {
+      "path": "oapgen.js",
+      "mode": "0644",
+      "from": "oapgen.js"
+    },
+    {
+      "path": "source_height.js",
+      "mode": "0644"
+    },
+    {
+      "path": "player_core.js",
+      "mode": "0644",
+      "from": "player_core.js"
+    },
+    {
+      "path": "remote-strings.json",
+      "mode": "0644",
+      "from": "remote-strings.json"
+    },
+    {
+      "path": "remote.html",
+      "mode": "0644",
+      "from": "remote.html"
+    },
+    {
+      "path": "remote.js",
+      "mode": "0644",
+      "from": "remote.js"
+    },
+    {
+      "path": "dash_seek.py",
+      "mode": "0644",
+      "from": "dash_seek.py"
+    },
+    {
+      "path": "adaptive_video.py",
+      "mode": "0644",
+      "from": "adaptive_video.py"
+    },
+    {
+      "path": "streaming.py",
+      "mode": "0644",
+      "from": "streaming.py"
+    },
+    {
+      "path": "thumb.js",
+      "mode": "0644",
+      "from": "thumb.js"
+    },
+    {
+      "path": "thumb_worker.js",
+      "mode": "0644",
+      "from": "thumb_worker.js"
+    },
+    {
+      "path": "transport.py",
+      "mode": "0644",
+      "from": "transport.py"
+    },
+    {
+      "path": "uplink_dns.py",
+      "mode": "0644",
+      "from": "uplink_dns.py"
+    },
+    {
+      "path": "vendor/jpeg-js/LICENSE",
+      "mode": "0644",
+      "from": "vendor/jpeg-js/LICENSE"
+    },
+    {
+      "path": "vendor/jpeg-js/decoder.js",
+      "mode": "0644",
+      "from": "vendor/jpeg-js/decoder.js"
+    },
+    {
+      "path": "vfetch.py",
+      "mode": "0644",
+      "from": "vfetch.py"
+    },
+    {
+      "path": "vk_auth.py",
+      "mode": "0644",
+      "from": "vk_auth.py"
+    },
+    {
+      "path": "ytdec",
+      "mode": "0755",
+      "from": "ytdec"
+    },
+    {
+      "path": "ytdlp.pyz",
+      "mode": "0644",
+      "from": "ytdlp.pyz"
+    },
+    {
+      "path": "LICENSE",
+      "mode": "0644",
+      "from": "LICENSE"
+    },
+    {
+      "path": "THIRD_PARTY_LICENSES",
+      "mode": "0644",
+      "from": "THIRD_PARTY_LICENSES"
+    },
+    {
+      "path": "corresponding-source.tgz",
+      "mode": "0644",
+      "from": "corresponding-source.tgz"
+    },
+    {
+      "path": "media_buttons.js",
+      "mode": "0644",
+      "from": "media_buttons.js"
+    },
+    {
+      "path": "FFMPEG-LICENSE",
+      "mode": "0644",
+      "from": "FFMPEG-LICENSE"
+    },
+    {
+      "path": "live_player.js",
+      "mode": "0644",
+      "from": "live_player.js"
+    },
+    {
+      "path": "vk_live_fetch.py",
+      "mode": "0644",
+      "from": "vk_live_fetch.py"
+    },
+    {
+      "path": "live_windows.py",
+      "mode": "0644",
+      "from": "live_windows.py"
+    },
+    {
+      "path": "live-remux",
+      "mode": "0755",
+      "from": "live-remux"
+    },
+    {
+      "path": "front_playback.js",
+      "mode": "0644",
+      "from": "front_playback.js"
+    },
+    {
+      "path": "background_buttons.js",
+      "mode": "0644",
+      "from": "background_buttons.js"
+    },
+    {
+      "path": "metadata_config.js",
+      "mode": "0644",
+      "from": "metadata_config.js"
+    },
+    {
+      "path": "audio_retirement.js",
+      "mode": "0644",
+      "from": "audio_retirement.js"
+    },
+    {
+      "path": "native_playlist.js",
+      "mode": "0644",
+      "from": "native_playlist.js"
+    }
+  ],
+  "check": [
+    "check.sh"
+  ],
+  "units": [
+    {
+      "name": "maga-vkvideo-d.service",
+      "from": "systemd/maga-vkvideo-d.service"
+    }
+  ],
+  "enable": [
+    {
+      "unit": "maga-vkvideo-d.service",
+      "target": "multi-user.target"
+    }
+  ],
+  "restart": [
+    "maga-vkvideo-d.service"
+  ],
+  "recmgr": [
+    "maga-vkvideo-d"
+  ]
+}

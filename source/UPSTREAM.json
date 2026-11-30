@@ -1,0 +1,109 @@
+{
+  "repository": "https://github.com/JustAnotherPU/ridetube",
+  "commit": "d59e4c34349554ce0f575b29b0886afd4f81929c",
+  "service_version": "0.4.3",
+  "service_archive_sha256": "c7bfa15e00e6c5039267167f473ae2a000fad517b0d1de708c71303399d4c58d",
+  "modifications": [
+    "player_core.js: separate app and service namespaces; network and provider methods replaced in daemon.js",
+    "uplink_dns.py: DNS lease resolver adapted from native/jap-ridetube-d/ytfetch.py",
+    "kit/runtime/mgu.js and launcher.js: initialize and enable the MainApp-provided launcher entry",
+    "streaming.py: separate VK DASH audio/video feed mp4_core's original streaming demux and audio prefix builder",
+    "buffering.js: hold the audio clock while video buffers; reconnect and await a valid tick when replacing the audio prefix",
+    "account.js, vk_auth.py, catalog.py and VK UI: QR authorization with fresh site session, persistent account, personal catalogue and pagination",
+    "0.3.1: use the stock MGU Node runtime for BMW SOME/IP ABI compatibility; retain audio startup diagnostics; add fullscreen player controls",
+    "0.3.2: fullscreen controls hide after 5 seconds and wake without hidden actions; continuous home/search rotary tile scrolling and automatic cursor loading",
+    "0.3.3: dynamic free-space cache budget, peak audio-copy planning and per-write checks; old movie cleanup before next download; saved default-off passenger motion-video option",
+    "0.3.3: saved fit/fill controls with display-sized decoder viewport; interactive seek bar with native touch conversion, scrub preview, one seek on release and cancellation on layout/video/foreground changes",
+    "0.3.4: icon overlays in both players; scoped physical BACK gate, verified target schema, explicit key assignment and 400 ms double-exit; cancel delayed window launches",
+    "0.3.5: fullscreen top/bottom dimming spans the entire display while controls retain their input-safe inset",
+    "0.3.6: fullscreen title and transport controls centered on display; symmetric seek-bar margins",
+    "0.3.7: retire physical BACK interception, key assignment and double-exit; migrate the old tool to cleanup only, with no HMI preload or background checker",
+    "0.3.8: remove BACK cleanup dependency and artifact from the USB repository, allowing separate uninstall of the retired tool",
+    "0.3.9: route QR polling/code validation through api.vk.ru, preserve validation acknowledgement semantics, serialize account operations and remove the phone-video tile from Profile",
+    "0.4.0: confirm actual BMW currentItemTime after audio reopen; bounded seek retries, shared head/full and resume/buffer recovery, latest-target and pause/stop cancellation",
+    "0.4.1: preserve changed buffer targets and paused waits during recovery; serialize pause STOP before audio reopen and invalidate position confirmation across pause/resume",
+    "0.5.1: repair playback cancellation, button reactivation, queue continuation, DASH manifest selection and height cap, catalogue request correlation, search and navigation.",
+    "0.5.33: cancel outgoing clock waits on stop/error; verify coarse native progress by elapsed time, confirm seek from actual dispatch, and release unpublished pins on cancellation.",
+    "0.5.34: pin full AAC files until mediaengine releases their inode, reclaim closed pins, recognize deep moov markers, and recover an exact deleted older full-track descriptor for explicit foreground handoff. Pending own disconnects fence admission until their route drains; cancellation and timeout remain bounded.",
+    "0.5.35: rename the visible product to VDrive; exclude the seek bar from iDrive focus and rotary input, retaining touchscreen tap/drag seeking and existing transport buttons. Internal app/service IDs, audio markers and user data paths are unchanged.",
+    "0.5.36: give indexed seek-window startup a bounded 15-second confirmation budget without delaying fast starts; timestamp native clock reads at completion, retain file/source/progress checks, and include startup phase in seek-failure diagnostics.",
+    "0.5.37 test: isolate distant indexed seeking from queue handoff; normal guarded audio release/open, exact new-file/PLAY confirmation, then verified setTime without requiring a zero-based advancing startup clock. Preserve latest seek targets, cancellation, borrowed-route ownership and owned-route drain barriers. Hide exact internal video-ID title placeholders while retaining known or real short titles.",
+    "0.5.38 test: isolate VOD prefix selection from live sessions and absent VOD directories; reset VOD audio-prefix state on entry to live; ignore absent optional handoff directory in cache protection. Preserve the 0.5.37 seek restart and title changes.",
+    "0.5.39 test: reserve an 84-pixel native BMW home/back column in responsive layout and touch claims; keep it transparent through normal and fullscreen frames, including video fill. Playback and seek behavior are preserved from 0.5.38.",
+    "0.5.40 test: fullscreen video and decoder viewport use the entire display in fit/fill modes; retain the 84-pixel inset for interface controls and native input claims. Skip the final transparent column only for actual fullscreen-video frames; normal UI restores it.",
+    "0.5.41 test: paint the 84-pixel interface column opaque with simple home/back glyphs instead of exposing the native HMI underline and lower button background. Keep BMW touch claims and fullscreen video unchanged; preview uses the same column painter.",
+    "0.5.42 test: remove only the home glyph from the opaque interface column; keep its background, back arrow, BMW input claims and fullscreen video unchanged.",
+    "0.5.43 test: verify and resume an exact paused new seek file before positioning, with cancellable PLAY and sanitized startup snapshots; add measured-bandwidth switching of aligned H.264 DASH representations without audio restart; retain manual quality settings; halve the native-column inset to 42px and suppress legacy home glyphs. Native decoder sequence-change support is existing code; binaries remain unchanged.",
+    "0.5.44 test: identify a newly acknowledged distant-seek file by exact native FD/inode and path or unambiguous metadata; resume that new file from PAUSE or initial STOP before waiting for PLAY, without admitting an old inode, foreign route, stale clock or cancelled intent. Adapt RideTube 0.5.9 prefix-resume guard and cluster/HUD queue hook. Preserve auto quality, live playback, background buttons, fullscreen, 42px controls inset, credentials/cache and pinned binaries. Hardware cause still awaits a fresh seek snapshot.",
+    "0.5.45 test: user supplied a real STOP 0/1 snapshot with the same private pin, descriptor and marker. Permit scoped continuation of a previously confirmed file with the same live grant/route; do not replay the initial-open gate for an already confirmed file. Resume a newly opened retained-route candidate from STOP/PAUSE before requiring its moving clock, including same-content hardlinks. Wait through nonconflicting folder notifications; align background proof with metadata+FD. Add native HUD ID/position subscriptions using the supplied ByteBuffer/Struct schema, per-publication random IDs, calibrated position fallback, source/file validation, and ordinary close/open for explicit native selection. Normalize virtual playlist filename IDs only within this app, preserve fullscreen, reject stale/foreign selections and keep the other playback paths. Independent Astra audit regressions cover coalesced native selections, stale STOP/error replies, file-bound calibration, fresh negative GUI/FRONT evidence, physical revalidation, raw byte IDs and cancellation during final getters. Pause during fresh seek opening preserves the target without a setTime on STOP; resume reopens and verifies position. Late HUD errors require a short accepted-handoff window and proven native clock progress, including coarse clocks.",
+    "0.5.46 diagnostics: keep 0.5.45 playback/route/seek policies and HUD behavior; expose observed seek failure codes and detailed state in the player UI, retain last-seek JSON and a bounded local JSONL failure history. Label decoder identity, route, metadata, STOP clock, read, position and timeout failures without claiming a proven underlying BMW defect. No vehicle access or hardware fix claim.",
+    "0.5.47 diagnostics: common error reports for playback/seek, HUD, catalogue/search, account, cache, thumbnails, music-mix continuation, UI, IPC and service faults. Preserve original native RPC results with call IDs and returned route IDs; capture bounded read-only snapshots with route/source/grant/file/ACK context fences, explicit unavailable/deadline results, credential redaction, bounded local history and Settings journal. Cancel terminal recovery before diagnostic reads and retain failed-file evidence before cleanup. HUD selection and seek policies remain from 0.5.46; no vehicle access or hardware fix claim.",
+    "0.5.48 seek fix: two real MGU 0.5.47 reports confirmed immediate CS_CONNECTING rejection after 86/57ms despite a 15-second first-open budget. Only fresh seeks now await readiness of their acknowledged own connection before the native playlist/file-open hook, with bounded reads and cancellation/grant/proxy/route/source conflicts fencing control. Record route-phase observations and skip reconnect retries after route-readiness failure. Preserve strict native file/FD confirmation, borrowed admission, other playback/HUD/UI paths, binaries and persistent data. Hardware validation of the new build remains pending. Fresh unused seek reservations require a native idle/previous-file/quiescent-FD proof before cleanup, protecting a foreign player that took the same connected ID during cancellation. Revalidate the grant after the readiness await; retain diagnostic routes only explicitly at timeout.",
+    "0.5.49: retain the exact proved full-audio pin for same-clip stopped buffer/seek continuation. Recheck canonical and pin inode after async gates; resume PAUSE/receipt-bound STOP with guarded PLAY, accept a moving nonzero clock only for that receipt, then confirm the requested seek position. New file, head, live and NEXT/PREV retain their original file/clock gates. Reproduce the observed 0.5.48 PAUSE timeout with real local mediaengine file descriptors; no on-car control or installation.",
+    "0.5.50: recreate a retained stopped borrowed transport for a current explicit same-clip fresh seek only after a physical own-file proof, local STOP ACK/observation, matching prior receipt, stable exact stopped path and quiescent decoder. One disconnect with a pre-published drain barrier; await outgoing ID disappearance/disconnected state, then reuse the existing fresh-route ready gate. Propagate borrowed file snapshots/results and typed timeout/open failure instead of collapsing every denial into S_CANCEL. Preserve same-file resume49 and non-seek transport behavior.",
+    "0.5.51: production provider fully retires a borrowed transport after VDrive has proved/played its own file and the native player is stopped or paused on full teardown. One disconnect with persistent drain, wait for actual retirement; retain window/background handoffs. Explicit foreground source selection can recover a same-boot recorded inactive private stale STOP, requiring a protected private path, quiescent decoder, two stable snapshots and no foreign identity. Preserve working seek, native selection, Auto, live and cache/account IDs.",
+    "0.5.52: retain VK/HLS producer errors and capture bounded secret-free Python exception/status and child exit/signal diagnostics; preserve all audio route, seek, next/HUD and ordinary playback logic.",
+    "0.5.53: accept fresh own exact EOF/path/physical descriptor at a delayed sealed live window transition even if the coarse native clock omitted the earlier near-end tick; retain all source/grant/route/foreign-descriptor checks.",
+    "0.5.54: use the existing40ms live end boundary for a stopped physically proved own file, including8191/8192 integer rounding and missing near-end sample fallback; retain all ownership/source/route/duration/FD checks.",
+    "1.0.0 stable release: frozen0.5.54 implementation as requested by the user; version and release documentation only, no playback, buffer, UI, route, dependencies or binary changes.",
+    "VDrive 1.1.0: player previous/next controls, active video-quality indicator using existing controls visibility, and natural-completion queue continuation with fullscreen retained; based on preserved stable 1.0.0.",
+    "VDrive1.1.1: custom settings persist without touching unused legacy native RHMI settings; restore guarded natural-EOF queue continuation when native PLAY arrives during initialization. Existing seek, live windows and audio-route ownership retained."
+  ],
+  "decoder_patch": {
+    "before": "/dev/shm/mgu-video-ridetube",
+    "after": "/dev/shm/mgu-video-vkvideo0",
+    "occurrences": 2
+  },
+  "qr_encoder": {
+    "repository": "https://github.com/robertnisipeanu/mgu-store",
+    "commit": "3ecfafd4b6b2492c1776f53e3b74add5653c5c61",
+    "path": "apps/robertn_store/src/qrcodegen.js",
+    "license": "MIT",
+    "author": "Project Nayuki"
+  },
+  "auth_protocol": {
+    "api": "https://api.vk.ru/method/",
+    "qr_issuance": "https://api.vkvideo.ru/method/auth.getAuthCode",
+    "anonymous_probe_date": "2026-11-24",
+    "validation_ack_status_observed": 2,
+    "user_approved_login_verified": false
+  },
+  "vk_ride_release": {
+    "version": "0.5.1",
+    "base_usb_sha256": "c5b845b7cacf2a322ac74061e3cca646d6693603689dd083c28d4f933bf7df32",
+    "binary_sha256": {
+      "ytdec": "74243a838d259480d4722134d084280f1e757d8304302aa641dfec60e7fb1853",
+      "ytdlp.pyz": "a37dceb4343e8f78eaabe230fc24a0126179654a20b04f59a1f9682b903ac27e"
+    }
+  },
+  "live_remux": {
+    "source": "vendor/live-remux/ffmpeg-n6.1.2.tar.gz",
+    "revision": "b1a4534186ca51b0457579fc05a5739eb2cc45cd",
+    "source_sha256": "ba1ecdb61b542ac3a1285c5cf3543b7f76d77c1f513070d6a4c7b3c977a77f18",
+    "compiler": "Zig 0.13.0 (x86_64-linux-musl)",
+    "purpose": "Offline codec copy from MPEG-TS to H.264/fMP4 and M4A"
+  },
+  "upstream_review": {
+    "reviewed_release": {
+      "tag": "v0.7.0",
+      "commit": "dfb714a2c0d960ae2d2149e5f02676aa67e62da4",
+      "service_version": "0.5.9"
+    },
+    "reviewed_main": "dfb714a2c0d960ae2d2149e5f02676aa67e62da4",
+    "ported": [
+      {
+        "commit": "dfb2815be4ae9035ede6b0f94b60f0c286e108b5",
+        "change": "Cancel and wake the outgoing first-clock waiter before async stop/teardown; never consume the next item first clock."
+      },
+      {
+        "commit": "d4454aa1048b0abafe8f70b0c96ad35039982742",
+        "change": "Paused resume beyond the published AAC prefix waits for complete audio; preserve indexed Range seeks and VDrive route ownership."
+      },
+      {
+        "commit": "acfca42886e49de23b16a665f370bcbdd9c1aacb",
+        "change": "Create native current-plus-five-next playlist before playFile and set COMPLETE_PLAYLIST for the cluster/HUD; adapt to the VK library, all native open paths, cancellation, and no redundant same-file-window list rebuild."
+      }
+    ],
+    "scope": "Selective adaptation. Original base commit retained. New upstream video RAM-window/VP9 renderer ABI and whole-audio prerequisite were not imported."
+  }
+}

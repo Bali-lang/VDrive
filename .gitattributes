@@ -1,0 +1,7 @@
+* text=auto eol=lf
+source/** -text
+release-inputs/** -text
+*.png -text
+*.gz -text
+*.tgz -text
+*.zip -text

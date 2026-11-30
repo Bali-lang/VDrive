@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1.3.0",
+  "application": {
+    "uuid": "968071e0-da25-5f56-ac8b-efd33fd5678b",
+    "type": "OnlineApp",
+    "name": "maga_vkvideo",
+    "vendor": "maga",
+    "version": "1.1.1",
+    "defaultLanguage": "en_GB",
+    "stringBundleUuid": "57987e15-0781-51d1-9354-6fefd97a5a2d",
+    "resourceBundleUuid": "abd936c0-bab6-5630-9e27-09494fb98f2f",
+    "entryPoints": [
+      {
+        "name": "MAGA_VKVIDEO_ENTRY",
+        "uuid": "975091b8-179a-5921-a224-8fb91e1d7129",
+        "textId": "SID_MAGA_VKVIDEO_TITLE",
+        "icon": "maga_vkvideo_icon.png",
+        "insertionStateId": 20974,
+        "insertionFocusId": 2,
+        "insertionMode": "INSERT_BELOW",
+        "insertionOrder": 0,
+        "insertionPriority": 0,
+        "previewType": "NONE",
+        "bookmarkable": true,
+        "private": false,
+        "appearance": "DEFAULT",
+        "isGroupHeader": false,
+        "insertionGroup": 0
+      }
+    ],
+    "uiDescriptions": [
+      {
+        "applicationFilePath": "./uiDescriptions/ID7/application.xml",
+        "uiDescriptionFilePath": "./uiDescriptions/ID7/uiDescription.json",
+        "hmi": [
+          "ID7"
+        ]
+      }
+    ],
+    "variantGroups": [
+      {
+        "stringsPath": "./variantGroups/Common/texts",
+        "resourcesPath": "./variantGroups/Common/images",
+        "hmi": [
+          "ID7"
+        ],
+        "brands": [
+          "BMW"
+        ]
+      }
+    ]
+  }
+}

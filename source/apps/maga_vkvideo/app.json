@@ -1,0 +1,108 @@
+{
+  "id": "maga_vkvideo",
+  "title": "VDrive",
+  "description": "VK Видео: потоковый плеер, поиск, QR-вход, подписки, библиотека и ссылки с телефона.",
+  "version": "1.1.1",
+  "license": "GPL-3.0-or-later",
+  "vendor": "maga",
+  "loggingId": "OAVK",
+  "iconGlyph": "VK",
+  "memoryKB": 131072,
+  "signals": {
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "statusCarSpeed2": "rs"
+    },
+    "de.bmw.infotainment.vehicle.CDS": {
+      "statusBattery2": "rs"
+    },
+    "de.bmw.infotainment.controlelements.CenterStack": {
+      "statusPushButtonSkip": "rs"
+    },
+    "de.bmw.infotainment.entertainment.mediasource.MediaSource": {
+      "_methods": [
+        "selectSource"
+      ],
+      "sources": "rs",
+      "activeSourceId": "rs"
+    }
+  },
+  "screens": [
+    {
+      "name": "VIEW",
+      "kind": "canvas",
+      "title": "VDrive",
+      "hmi": false,
+      "fill": true,
+      "contentLeft": 120,
+      "safeLeft": 42,
+      "bg": "#0b111d",
+      "buttons": [
+        [
+          "BTN_FIND",
+          "Поиск"
+        ],
+        [
+          "BTN_PLAY",
+          "Пауза"
+        ],
+        [
+          "BTN_RW",
+          "−10 с"
+        ],
+        [
+          "BTN_FF",
+          "+10 с"
+        ],
+        [
+          "BTN_LIST",
+          "Главная"
+        ]
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "quality",
+      "label": "Качество видео",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Авто"
+        ],
+        [
+          "360",
+          "360p"
+        ],
+        [
+          "480",
+          "480p"
+        ],
+        [
+          "720",
+          "720p"
+        ]
+      ]
+    },
+    {
+      "key": "allowVideoInMotion",
+      "label": "Разрешить видео в движении",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "videoFill",
+      "label": "Заполнить экран",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "autoplay",
+      "label": "Автоплей следующего",
+      "type": "bool",
+      "default": true
+    }
+  ],
+  "nativeSettings": false
+}
