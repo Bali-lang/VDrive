@@ -1,0 +1,545 @@
+{
+  "id": "maga-yamusic-d",
+  "kind": "tool",
+  "version": "1.0.0",
+  "license": "GPL-3.0-or-later",
+  "title": "ЯDrive service",
+  "description": "Неофициальный клиент Яндекс Музыки для BMW MGU.",
+  "requires": {
+    "mgu-deploy": "0.7.0",
+    "mgu-python": "1.0.2",
+    "mgu-render": "0.6.11"
+  },
+  "uninstallable": true,
+  "internet": true,
+  "uids": "state/internet-uids",
+  "mguHmi": [
+    "ID7"
+  ],
+  "files": [
+    {
+      "path": "account.js",
+      "from": "account.js",
+      "mode": "0644"
+    },
+    {
+      "path": "am_route.js",
+      "from": "am_route.js",
+      "mode": "0644"
+    },
+    {
+      "path": "audio.js",
+      "from": "audio.js",
+      "mode": "0644"
+    },
+    {
+      "path": "audio_idle.js",
+      "from": "audio_idle.js",
+      "mode": "0644"
+    },
+    {
+      "path": "audio_lock.py",
+      "from": "audio_lock.py",
+      "mode": "0644"
+    },
+    {
+      "path": "audio_ownership.js",
+      "from": "audio_ownership.js",
+      "mode": "0644"
+    },
+    {
+      "path": "audio_position.js",
+      "from": "audio_position.js",
+      "mode": "0644"
+    },
+    {
+      "path": "backend.py",
+      "from": "backend.py",
+      "mode": "0644"
+    },
+    {
+      "path": "bridge.js",
+      "from": "bridge.js",
+      "mode": "0644"
+    },
+    {
+      "path": "check.sh",
+      "from": "check.sh",
+      "mode": "0755"
+    },
+    {
+      "path": "daemon.js",
+      "from": "daemon.js",
+      "mode": "0644"
+    },
+    {
+      "path": "diagnose_media.js",
+      "from": "diagnose_media.js",
+      "mode": "0644"
+    },
+    {
+      "path": "dropins/hmi.service.d/zzzz-yamusic-wheel-gate.conf",
+      "from": "dropins/hmi.service.d/zzzz-yamusic-wheel-gate.conf",
+      "mode": "0644"
+    },
+    {
+      "path": "flac.py",
+      "from": "flac.py",
+      "mode": "0644"
+    },
+    {
+      "path": "flac_file.py",
+      "from": "flac_file.py",
+      "mode": "0644"
+    },
+    {
+      "path": "handoff.js",
+      "from": "handoff.js",
+      "mode": "0644"
+    },
+    {
+      "path": "image_formats.js",
+      "from": "image_formats.js",
+      "mode": "0644"
+    },
+    {
+      "path": "image_queue.js",
+      "from": "image_queue.js",
+      "mode": "0644"
+    },
+    {
+      "path": "image_worker.js",
+      "from": "image_worker.js",
+      "mode": "0644"
+    },
+    {
+      "path": "media_buttons.js",
+      "from": "media_buttons.js",
+      "mode": "0644"
+    },
+    {
+      "path": "media_metadata.py",
+      "from": "media_metadata.py",
+      "mode": "0644"
+    },
+    {
+      "path": "metadata_tags.py",
+      "from": "metadata_tags.py",
+      "mode": "0644"
+    },
+    {
+      "path": "mga_audio.js",
+      "from": "mga_audio.js",
+      "mode": "0644"
+    },
+    {
+      "path": "mp3.py",
+      "from": "mp3.py",
+      "mode": "0644"
+    },
+    {
+      "path": "native/flac_file.c",
+      "from": "native/flac_file.c",
+      "mode": "0644"
+    },
+    {
+      "path": "native/pcm_codec.c",
+      "from": "native/pcm_codec.c",
+      "mode": "0644"
+    },
+    {
+      "path": "native/wheel_gate.cpp",
+      "from": "native/wheel_gate.cpp",
+      "mode": "0644"
+    },
+    {
+      "path": "native_audio.js",
+      "from": "native_audio.js",
+      "mode": "0644"
+    },
+    {
+      "path": "native_playback.js",
+      "from": "native_playback.js",
+      "mode": "0644"
+    },
+    {
+      "path": "native_player.js",
+      "from": "native_player.js",
+      "mode": "0644"
+    },
+    {
+      "path": "oapgen.js",
+      "from": "oapgen.js",
+      "mode": "0644"
+    },
+    {
+      "path": "offline.js",
+      "from": "offline.js",
+      "mode": "0644"
+    },
+    {
+      "path": "pcm_audio.js",
+      "from": "pcm_audio.js",
+      "mode": "0644"
+    },
+    {
+      "path": "pcm_codec.py",
+      "from": "pcm_codec.py",
+      "mode": "0644"
+    },
+    {
+      "path": "pcm_controls.js",
+      "from": "pcm_controls.js",
+      "mode": "0644"
+    },
+    {
+      "path": "pcm_engine.py",
+      "from": "pcm_engine.py",
+      "mode": "0644"
+    },
+    {
+      "path": "playback_report.js",
+      "from": "playback_report.js",
+      "mode": "0644"
+    },
+    {
+      "path": "player.js",
+      "from": "player.js",
+      "mode": "0644"
+    },
+    {
+      "path": "privilege.js",
+      "from": "privilege.js",
+      "mode": "0644"
+    },
+    {
+      "path": "progressive.py",
+      "from": "progressive.py",
+      "mode": "0644"
+    },
+    {
+      "path": "provider.py",
+      "from": "provider.py",
+      "mode": "0644"
+    },
+    {
+      "path": "reset_wheel_gate.sh",
+      "from": "reset_wheel_gate.sh",
+      "mode": "0644"
+    },
+    {
+      "path": "socket_writer.js",
+      "from": "socket_writer.js",
+      "mode": "0644"
+    },
+    {
+      "path": "stream_player.js",
+      "from": "stream_player.js",
+      "mode": "0644"
+    },
+    {
+      "path": "trace.js",
+      "from": "trace.js",
+      "mode": "0644"
+    },
+    {
+      "path": "trace_sink.js",
+      "from": "trace_sink.js",
+      "mode": "0644"
+    },
+    {
+      "path": "transport.py",
+      "from": "transport.py",
+      "mode": "0644"
+    },
+    {
+      "path": "uplink_dns.py",
+      "from": "uplink_dns.py",
+      "mode": "0644"
+    },
+    {
+      "path": "util.js",
+      "from": "util.js",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/dr_flac/LICENSE",
+      "from": "vendor/dr_flac/LICENSE",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/dr_flac/dr_flac.h",
+      "from": "vendor/dr_flac/dr_flac.h",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/jpeg-js/LICENSE",
+      "from": "vendor/jpeg-js/LICENSE",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/jpeg-js/decoder.js",
+      "from": "vendor/jpeg-js/decoder.js",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/libsamplerate/COPYING",
+      "from": "vendor/libsamplerate/COPYING",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/libsamplerate/common.h",
+      "from": "vendor/libsamplerate/common.h",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/libsamplerate/fastest_coeffs.h",
+      "from": "vendor/libsamplerate/fastest_coeffs.h",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/libsamplerate/samplerate.c",
+      "from": "vendor/libsamplerate/samplerate.c",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/libsamplerate/samplerate.h",
+      "from": "vendor/libsamplerate/samplerate.h",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/libsamplerate/src_linear.c",
+      "from": "vendor/libsamplerate/src_linear.c",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/libsamplerate/src_sinc.c",
+      "from": "vendor/libsamplerate/src_sinc.c",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/libsamplerate/src_zoh.c",
+      "from": "vendor/libsamplerate/src_zoh.c",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/libymflacfile.so",
+      "from": "vendor/libymflacfile.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/libympcm.so",
+      "from": "vendor/libympcm.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/minimp3/LICENSE",
+      "from": "vendor/minimp3/LICENSE",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/minimp3/minimp3.h",
+      "from": "vendor/minimp3/minimp3.h",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/minimp3/minimp3_ex.h",
+      "from": "vendor/minimp3/minimp3_ex.h",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/MPL-2.0.txt",
+      "from": "vendor/vsomeip-include/MPL-2.0.txt",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/application.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/application.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/constants.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/constants.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/defines.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/defines.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/enumeration_types.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/enumeration_types.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/error.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/error.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/export.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/export.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/function_types.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/function_types.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/handler.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/handler.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/internal/deserializable.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/internal/deserializable.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/internal/serializable.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/internal/serializable.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/message.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/message.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/message_base.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/message_base.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/payload.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/payload.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/plugin.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/plugin.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/plugins/application_plugin.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/plugins/application_plugin.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/plugins/pre_configuration_plugin.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/plugins/pre_configuration_plugin.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/primitive_types.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/primitive_types.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/runtime.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/runtime.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/trace.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/trace.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/vsomeip-include/interface/compat/vsomeip/vsomeip.hpp",
+      "from": "vendor/vsomeip-include/interface/compat/vsomeip/vsomeip.hpp",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/yamusic-wheel-gate.so",
+      "from": "vendor/yamusic-wheel-gate.so",
+      "mode": "0644"
+    },
+    {
+      "path": "volume_pause.js",
+      "from": "volume_pause.js",
+      "mode": "0644"
+    },
+    {
+      "path": "warm_cache.js",
+      "from": "warm_cache.js",
+      "mode": "0644"
+    },
+    {
+      "path": "wheel_gate.js",
+      "from": "wheel_gate.js",
+      "mode": "0644"
+    },
+    {
+      "path": "wheel_gate_guard.py",
+      "from": "wheel_gate_guard.py",
+      "mode": "0644"
+    },
+    {
+      "path": "wheel_inputs.js",
+      "from": "wheel_inputs.js",
+      "mode": "0644"
+    },
+    {
+      "path": "wheel_probe.js",
+      "from": "wheel_probe.js",
+      "mode": "0644"
+    },
+    {
+      "path": "LICENSE",
+      "from": "../LICENSE",
+      "mode": "0644"
+    },
+    {
+      "path": "THIRD_PARTY_LICENSES",
+      "from": "../THIRD_PARTY_LICENSES",
+      "mode": "0644"
+    },
+    {
+      "path": "corresponding-source.tgz",
+      "from": "corresponding-source.tgz",
+      "mode": "0644"
+    }
+  ],
+  "check": [
+    "check.sh"
+  ],
+  "units": [
+    {
+      "name": "maga-yamusic-d.service",
+      "from": "systemd/maga-yamusic-d.service"
+    },
+    {
+      "name": "yamusic-wheel-gate-guard.service",
+      "from": "systemd/yamusic-wheel-gate-guard.service"
+    },
+    {
+      "name": "yamusic-wheel-gate-check.service",
+      "from": "systemd/yamusic-wheel-gate-check.service"
+    }
+  ],
+  "enable": [
+    {
+      "unit": "maga-yamusic-d.service",
+      "target": "multi-user.target"
+    }
+  ],
+  "restart": [
+    "maga-yamusic-d.service"
+  ],
+  "recmgr": [
+    "maga-yamusic-d"
+  ],
+  "dropins": [
+    {
+      "unit": "hmi.service",
+      "name": "zzzz-yamusic-wheel-gate.conf",
+      "from": "dropins/hmi.service.d/zzzz-yamusic-wheel-gate.conf"
+    }
+  ],
+  "postInstall": [
+    "reset_wheel_gate.sh"
+  ]
+}

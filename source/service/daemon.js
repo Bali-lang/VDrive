@@ -6,7 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const cp = require('child_process');
 const core = require('./player_core');
-const VERSION = '1.1.1';
+const VERSION = '1.2.0';
 const WIREGUARD = 'socks5h://127.0.0.2:1065';
 const CACHE_RESERVE = 512 * 1024 * 1024;
 const KEY = /^[A-Za-z0-9_-]{11}$/;
@@ -85,7 +85,6 @@ function create(options) {
     // Startup must never sweep another application's live connection to source 1046.
     // Obtain the common player only when the user actually starts a VK video.
     d.audio.dropLeftovers = async function () { return 0; };
-    if(options.stopOtherPlayer)d.userHandoff=current=>options.stopOtherPlayer('/run/jap-ridetube-d/ctl.sock',current);
     const snapshot = () => {
         const gid = d.opts.noSetuid ? undefined : d.uid();
         write(configFile, settings, gid);
@@ -120,7 +119,8 @@ function create(options) {
                 let reply;
                 try { reply = JSON.parse(text); } catch (e) { end(new Error('Не удалось прочитать ответ VK')); return; }
                 const error = reply.ok ? null : Object.assign(new Error(String(reply.error || 'Ошибка VK')), {vkCode:reply.code});
-                if (error && error.vkCode === 5 && requestSettings.token && d.account && d.account.invalidate)
+                // Reading a comment thread must leave the current player and account intact.
+                if (method !== 'comments' && error && error.vkCode === 5 && requestSettings.token && d.account && d.account.invalidate)
                     Promise.resolve(d.account.invalidate(requestSettings.token)).catch(failure => {
                         if(d.diagnostics)d.diagnostics.report(failure && failure.message || failure,'auth',null,'warning');
                         d.log(failure && failure.message || failure);
@@ -328,6 +328,23 @@ function create(options) {
                 mixTicket:ticket,append:!!append,owner_id:ownerId});
         } catch (e) { if (generation === networkGeneration && client === d.client) d.emit({ev:'feed',requestId:requestId,which:which,items:[],error:e.message,append:!!append,owner_id:ownerId}); }
     };
+    let commentsGeneration = 0;
+    async function comments(m, requestId) {
+        const generation = ++commentsGeneration, network = networkGeneration, client = d.client;
+        const current = () => generation === commentsGeneration && network === networkGeneration && client === d.client;
+        const reply = {ev:'comments', id:m.id, requestId:requestId, parent:m.parent, offset:m.offset, sort:m.sort};
+        try {
+            const item = KEY.test(m.id || '') && library[m.id];
+            if (!item || !requestId || !['asc','desc'].includes(m.sort) ||
+                !Number.isSafeInteger(m.offset) || m.offset < 0 || m.offset > 2147483647 ||
+                !Number.isSafeInteger(m.parent) || m.parent < 0 || m.parent > 2147483647)
+                throw new Error('Некорректная страница комментариев');
+            const result = await d.backend('comments', {vk_id:item.vk_id, parent:m.parent, offset:m.offset, sort:m.sort});
+            if (current()) d.emit(Object.assign(reply, {items:result.items, count:result.count, next:result.next}));
+        } catch (error) {
+            if (current()) d.emit(Object.assign(reply, {error:error.message}));
+        }
+    }
     const oldState = d.setState.bind(d);
     d.setState = function (state) {
         if (state === 'playing' && d.cur && library[d.cur.id]) {
@@ -382,7 +399,7 @@ function create(options) {
         if (/^back_/.test(m.cmd)) return;
         d.usedAt = Date.now();
         if (m.cmd === 'hello') {
-            d.emit({ ev:'hello',service:VERSION,caps:['remote','vkvideo','favorites','hist','auth','subscriptions','pagination'] });
+            d.emit({ ev:'hello',service:VERSION,caps:['remote','vkvideo','favorites','hist','auth','subscriptions','pagination','comments'] });
             d.emit({ev:'favorites',ids:lists.favorites.slice()});
             announceAccount(); d.account.say(); d.sendState(); d.sendPositions(); resumeMix(m.mixTicket); return;
         }
@@ -407,11 +424,12 @@ function create(options) {
         if (m.cmd === 'auth_cancel') return d.account.cancel();
         if (m.cmd === 'auth_code') return d.account.code(m.code);
         const requestId = Number.isSafeInteger(m.requestId) && m.requestId > 0 ? m.requestId : undefined;
+        if (m.cmd === 'comments') return comments(m, requestId);
         if (m.cmd === 'search') return d.search(m.q, false, m.cursor, m.append, requestId);
         if (m.cmd === 'feed') return d.feed(m.which, m.album, m.cursor, m.append, m.owner_id, requestId);
         if (m.cmd === 'sign_out') return d.account.signOut();
         if (m.cmd === 'clear_cache') {
-            return d.stop('idle').then(() => d.sendCacheStatus(d.cacheBytes() === 0));
+            return d.stop('idle').then(() => d.sendCacheStatus(true));
         }
         if (m.cmd === 'cache_status') return d.sendCacheStatus();
         if (m.cmd === 'network') {
@@ -490,6 +508,7 @@ function create(options) {
         require('./idle_route').foreignFile(a,paths,current).then(foreign=>{
             if(foreign && current()){
                 g.revoked=true;
+                if(d.opts.mgaAudio){d.opts.mgaAudio.lost('native file changed');return;}
                 return d.stop('idle');
             }
         }).catch(e=>d.log(e.message));
@@ -528,9 +547,9 @@ function create(options) {
         }
         return bytes;
     };
-    d.sendCacheStatus = function (cleared) {
+    d.sendCacheStatus = function (afterClear) {
         const event = {ev:'cache',bytes:d.cacheBytes(),policy:'auto',reserve:CACHE_RESERVE};
-        if (typeof cleared === 'boolean') event.cleared = cleared;
+        if (afterClear) event.cleared = event.bytes === 0;
         return new Promise(resolve => {
             cp.execFile('/bin/df', ['-Pk',d.opts.cacheDir], {env:{LC_ALL:'C'},timeout:2000,maxBuffer:16384}, (error,stdout) => {
                 if (!error) {
@@ -555,6 +574,7 @@ function create(options) {
         await d.stop('idle');
         return close();
     };
+    if(!d.opts.noSetuid || options.audioChannel)require('./audio_ownership').install(d,Object.assign({python:options.python||PY},options.audioChannel||{}));
     return d;
 }
 

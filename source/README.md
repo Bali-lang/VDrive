@@ -1,4 +1,4 @@
-# VDrive 1.1.1
+# VDrive 1.2.0
 
 Исходники приложения, видеослужбы, декодера и комплект лицензий для USB-пакета MGU Store.
 Порядок обновления и изменения описаны в docs/INSTALL.txt.
@@ -6,13 +6,13 @@
 ## Сборка
 
 Потребуются Python 3.12 и три файла из каталога files пакета видеослужбы
-VDrive 1.1.1: ytdec, ytdlp.pyz и live-remux. Их контрольные суммы приведены в
+VDrive 1.2.0: ytdec, ytdlp.pyz и live-remux. Их контрольные суммы приведены в
 release/binaries.json. Внутри ytdlp.pyz находятся исходники yt-dlp. Исходники и
 инструкции сборки ytdec находятся в vendor/ytdec.
 
 Распакуйте corresponding-source.tgz в пустой каталог. Запустите в этом каталоге:
 
-    python3 tools/build.py /путь/к/files /внешний/каталог/VDrive-1.1.1-test.zip
+    python3 tools/build.py /путь/к/files /внешний/каталог/VDrive-1.2.0-test.zip
 
 release/app-map.json перечисляет все файлы приложения и их местоположение в исходниках.
 release/tool.json описывает состав службы. Сборщик создаёт соответствующий архив

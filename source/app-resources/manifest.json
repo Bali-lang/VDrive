@@ -142,11 +142,26 @@
     },
     "de.bmw.infotainment.entertainment.mediasource.MediaSource": {
       "instances": "1",
-      "methods": ["selectSource"],
+      "methods": [
+        "selectSource"
+      ],
       "attributes": {
         "sources": "rs",
         "activeSourceId": "rs"
       }
+    },
+    "org.genivi.am.commandinterface.CommandControl": {
+      "instances": "1",
+      "methods": [
+        "getListMainSinks",
+        "getListMainSinkSoundProperties"
+      ],
+      "broadcasts": [
+        "mainSinkSoundPropertyChanged",
+        "sinkNotification",
+        "volumeChanged",
+        "sinkMuteStateChanged"
+      ]
     }
   },
   "services": {

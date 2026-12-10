@@ -1,0 +1,17 @@
+{
+  "interface": "de.bmw.infotainment.controlelements.CenterStack",
+  "field": "statusPushButtonSkip",
+  "instance": "1",
+  "schema": {"t":"Struct","e":[{"n":"statusPushButtonSkip","d":3,"t":"Enum","w":1,"e":{"KEINE_AKTION":0,"SIGNAL_UNGUELTIG":3,"TASTE_SKIP_MINUS_LINKS_BETAETIGT":1,"TASTE_SKIP_MINUS_RECHTS_BETAETIGT":2}}]},
+  "notifications": [
+    {"ms":85,"value":"KEINE_AKTION"},
+    {"ms":3093,"value":"TASTE_SKIP_MINUS_RECHTS_BETAETIGT"},
+    {"ms":3393,"value":"KEINE_AKTION"},
+    {"ms":4443,"value":"TASTE_SKIP_MINUS_LINKS_BETAETIGT"},
+    {"ms":4743,"value":"KEINE_AKTION"},
+    {"ms":8993,"value":"TASTE_SKIP_MINUS_RECHTS_BETAETIGT"},
+    {"ms":9294,"value":"KEINE_AKTION"},
+    {"ms":10994,"value":"TASTE_SKIP_MINUS_LINKS_BETAETIGT"},
+    {"ms":11293,"value":"KEINE_AKTION"}
+  ]
+}

@@ -335,6 +335,59 @@ class Provider:
         result = self.api('video.get', params)
         return [tile for tile in (self.tile(x) for x in result.get('items', [])) if tile]
 
+    def comments(self, vk_id, sort, offset, parent):
+        owner, video = reference(vk_id)['vk_id'].split('_')
+        if (sort not in ('asc', 'desc') or type(offset) is not int or not 0 <= offset <= 2147483647
+                or type(parent) is not int or not 0 <= parent <= 2147483647):
+            raise VKError('Некорректная страница комментариев')
+        size = 10
+        params = dict(owner_id=owner, video_id=video, sort=sort, offset=offset, count=size,
+                      extended=1, need_likes=1)
+        if parent:
+            params['comment_id'] = parent
+        try:
+            result = self.api('video.getComments', params) if self.settings.get('token') else self.guest('video.getComments', params)
+        except VKError as error:
+            if not self.settings.get('token') and error.code in (5, 7, 15, 27, 28, 1051, 1117):
+                raise VKError('Для просмотра комментариев войдите в VK.')
+            raise
+        if not isinstance(result, dict) or not isinstance(result.get('items'), list):
+            raise VKError('VK вернул некорректную страницу комментариев')
+
+        def number(value):
+            return max(0, value) if type(value) is int else 0
+
+        def words(value, limit):
+            return re.sub(r'[\x00-\x08\x0b-\x1f\x7f]', '', value[:limit]).strip() if isinstance(value, str) else ''
+
+        authors = {}
+        for profile in (result.get('profiles') or [])[:200]:
+            if isinstance(profile, dict) and number(profile.get('id')):
+                authors[profile['id']] = ' '.join(filter(None, (words(profile.get('first_name'), 80),
+                                                               words(profile.get('last_name'), 80))))
+        for group in (result.get('groups') or [])[:200]:
+            if isinstance(group, dict) and number(group.get('id')):
+                authors[-group['id']] = words(group.get('name'), 160)
+        raw = result['items'][:size]
+        items = []
+        for row in raw:
+            if not isinstance(row, dict) or not number(row.get('id')):
+                continue
+            author_id = row.get('from_id')
+            author = authors.get(author_id) if type(author_id) is int else None
+            name = author or ('Сообщество' if type(author_id) is int and author_id < 0 else 'Пользователь VK')
+            text = words(row.get('text'), 2400)
+            text = re.sub(r'\[(?:id|club|public)[0-9]+\|([^\[\]\n]{1,160})\]', r'\1', text)
+            deleted = bool(row.get('deleted'))
+            likes, thread = row.get('likes'), row.get('thread')
+            items.append(dict(id=row['id'], author='' if deleted else name, date=number(row.get('date')),
+                              text='Комментарий удалён' if deleted else text or ('Вложение' if row.get('attachments') else 'Без текста'),
+                              likes=number(likes.get('count')) if isinstance(likes, dict) and not deleted else 0,
+                              replies=number(thread.get('count')) if isinstance(thread, dict) and not parent else 0))
+        count = number(result.get('current_level_count', result.get('count')))
+        following = offset + len(raw)
+        return dict(items=items, count=count, next=following if len(raw) == size and following < count else None)
+
     def albums(self):
         result = self.api('video.getAlbums', {'count': 50, 'extended': 1, 'need_system': 1})
         return [{'id': str(x['id']), 'title': str(x.get('title') or 'Альбом')[:150],
@@ -467,6 +520,8 @@ def main():
         result = provider.search_page(request.get('q', ''), request.get('cursor'))
     elif method == 'catalog':
         result = provider.catalog_page(request.get('which'), request.get('cursor'), request.get('owner_id'))
+    elif method == 'comments':
+        result = provider.comments(request.get('vk_id'), request.get('sort'), request.get('offset'), request.get('parent'))
     elif method == 'profile':
         result = provider.profile()
     elif method == 'auth_start':

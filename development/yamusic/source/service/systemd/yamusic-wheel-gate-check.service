@@ -1,0 +1,9 @@
+[Unit]
+Description=Yandex Music steering wheel HMI health check
+After=hmi.service yamusic-wheel-gate-guard.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=120
+ExecStart=/var/opt/mgu-python/current/bin/python3 -I /var/opt/maga-yamusic-d/current/wheel_gate_guard.py check

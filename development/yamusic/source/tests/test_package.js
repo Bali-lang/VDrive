@@ -1,0 +1,30 @@
+'use strict';
+const fs=require('fs'),path=require('path'),assert=require('assert'),crypto=require('crypto');
+const root=path.resolve(__dirname,'..'),store=process.env.MGU_STORE;
+const version=JSON.parse(fs.readFileSync(path.join(root,'apps/maga_yamusic/app.json'),'utf8')).version;
+assert.strictEqual(JSON.parse(fs.readFileSync(path.join(root,'service/component.json'),'utf8')).version,version,'app and service release versions agree');
+if(!store)throw new Error('MGU_STORE is required');
+const sources=require(path.join(store,'native/mgu-updater/js/sources'));
+const reader=sources.reader({type:'usb',root:path.join(root,'dist/usb/mgu-repo/yamusic')},{maxRepoBytes:64*1024*1024,maxBuildBytes:64*1024*1024,version:'0.8.27'});
+(async()=>{
+ const c=await reader.catalog();assert.strictEqual(c.components.length,2);
+ for(const item of c.components){assert.strictEqual(item.version,version);const b=await reader.artifact(item);assert.strictEqual(b.length,item.artifact.size);assert.strictEqual(crypto.createHash('sha256').update(b).digest('hex'),item.artifact.sha256);}
+ assert(!c.components.some(x=>x.id==='cluster-render'),'USB update must not install a renderer');
+ assert(c.components.every(x=>!Object.prototype.hasOwnProperty.call(x.requires||{},'cluster-render')),'existing renderer has no forced replacement or version requirement');
+ assert(c.components.some(x=>x.id==='maga_yamusic'&&x.kind==='app'));assert(c.components.some(x=>x.id==='maga-yamusic-d'&&x.kind==='tool'));
+ const source=path.join(root,'dist/maga_yamusic/source'),app=JSON.parse(fs.readFileSync(path.join(source,'rhmiData/application.json'))),entry=app.application.entryPoints[0];
+ assert.strictEqual(JSON.parse(fs.readFileSync(path.join(source,'package.json'))).version,version);
+ assert.strictEqual(require('../service/daemon').VERSION,version,'wire version matches release');
+ const manifest=JSON.parse(fs.readFileSync(path.join(source,'manifest.json')));
+ assert.strictEqual(manifest.proxies['de.bmw.infotainment.controlelements.CenterStack'].attributes.statusPushButtonSkip,'s');
+ const meta=JSON.parse(fs.readFileSync(path.join(root,'dist/maga_yamusic/meta.json')));
+ assert(meta.optional['de.bmw.infotainment.controlelements.CenterStack']);
+ assert.strictEqual(manifest.proxies['de.bmw.infotainment.controlelements.SteeringWheelPushButton'].attributes.statusRotarySteps,'s');
+ assert.strictEqual(manifest.proxies['de.bmw.infotainment.controlelements.SteeringWheelPushButton'].attributes.statusRotaryPress,'s');
+ const icon=fs.readFileSync(path.join(source,'rhmiData/variantGroups/Common/images',entry.icon));assert.deepStrictEqual([icon.readUInt32BE(16),icon.readUInt32BE(20)],[140,140]);
+ assert(!fs.existsSync(path.join(source,'node_modules/oap-sdk')),'proprietary SDK build placeholder is removed');
+ const widget=path.join(source,'rhmiDataStartWidget');assert(fs.existsSync(path.join(widget,'application.json')),'native widget is in npm source payload');const w=JSON.parse(fs.readFileSync(path.join(widget,'uiDescription/uiDescription.json')));assert(JSON.stringify(w).includes('LT_Table_OnlineApps_DriveRecorderWidget'));
+ const members=require('child_process').execFileSync('tar',['-tzf',path.join(root,'dist/maga_yamusic@'+version+'.tgz')],{encoding:'utf8'});assert(members.includes('package/rhmiDataStartWidget/application.json'),'actual app artifact includes native widget');
+ const unit=fs.readFileSync(path.join(root,'service/systemd/maga-yamusic-d.service'),'utf8');assert(unit.includes('ExecStart=/usr/bin/node --max-http-header-size=65536'));
+ assert(!c.components.some(x=>/back/i.test(x.id)));console.log('PASS: actual MGU Store USB reader, two artifact hashes, no extra renderer installation, native rotary subscriptions, 140px icon and stock Node ABI');
+})().catch(e=>{console.error(e.stack);process.exitCode=1;});

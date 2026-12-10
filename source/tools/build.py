@@ -10,7 +10,7 @@ import tarfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '1.1.1'
+VERSION = '1.2.0'
 EPOCH = 1795651200  # 2026-11-26 00:00:00 UTC
 
 

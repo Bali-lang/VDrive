@@ -125,9 +125,16 @@ class BackgroundButtons {
                 h.viewEpoch===(this.viewEpoch||0) && this.revision===h.sourceRevision;
             const idle=require('./idle_route');
             if(!await idle.heldPlayback(this.d.opts,h,focus)){
-                if(!h.liveEnd || h.liveEnd.file!==h.file || !await idle.liveWindow({grant:h.grant,opts:this.d.opts,
-                    activeFile:h.file,opened:h.opened,activeMarker:h.marker,connId:h.id,cc:h.cc,mp:h.mp},focus,h.liveEnd,
-                    h.terminalChoice && this.d.opts.idleSession===h.terminalChoice && h.terminalChoice.foreground()))return null;
+                const played=h.oldLive && h.oldLive.playedWindow;
+                // TV can still be playing at selection and reach EOF while the video loads.
+                const sameChoice=()=>focus() && this.transfer===h && h.choiceFocus &&
+                    this.d.opts.idleSession===h.choiceFocus && h.choiceFocus.foreground() &&
+                    h.routeRevision===(this.d.opts.routeRevision||0);
+                const prior=!h.liveEnd && played && played.sourceRevision===this.revision && sameChoice() ? played : null;
+                if(!prior && (!h.liveEnd || h.liveEnd.file!==h.file))return null;
+                if(!await idle.liveWindow({grant:h.grant,opts:this.d.opts,activeFile:h.file,opened:h.opened,
+                    activeMarker:h.marker,connId:h.id,cc:h.cc,mp:h.mp},prior?sameChoice:focus,h.liveEnd,
+                    h.terminalChoice && this.d.opts.idleSession===h.terminalChoice && h.terminalChoice.foreground(),prior))return null;
             }
             h.pathReported=true;
             return 'foreground';
@@ -331,7 +338,13 @@ class BackgroundButtons {
             finally {if(this.transfer===h && !h.awaitingLive)await this.cancel();}
         } finally {this.checking=false;}
     }
-    async open(h,a,file,current){
+    open(h,a,file,current,screenResume){
+        const channel=this.d.opts.mgaAudio;
+        if(!channel)return this.openNow(h,a,file,current,screenResume);
+        return channel.open({file,current,connect:false,confirm:allowed=>channel.confirmAudio(a,allowed)},
+            allowed=>this.openNow(h,a,file,allowed,screenResume));
+    }
+    async openNow(h,a,file,current,screenResume){
         if(a.positioning)await a.finishSeek();
         const valid=()=>this.transfer===h && !h.cancelled &&
             (!h.foreground || (!this.viewHidden && h.viewEpoch===(this.viewEpoch||0))) && (!h.grant || (!h.grant.revoked && this.d.opts.nativeGrant===h.grant)) && (h.sourceRevision===undefined || this.revision===h.sourceRevision) && this.d.client===h.client && current();
@@ -406,7 +419,7 @@ class BackgroundButtons {
         h.candidateAccepted=!!(reply && reply.EntError==='OK');
         if(!valid() || !reply || reply.EntError!=='OK')throw Error('BMW не подтвердила переключение VDrive');
         Object.assign(next,{openAck:{file,at:Date.now()},allowStoppedOpen:true,sameInodeRestart:true});
-        let resumedPending=false;
+        let resumeAttempts=0,retryAt=0;
         let first=null, firstAt=0, clock=null, clockAt=0, firstProof=null;
         // An indexed seek opens another closed AAC window on the retained route.
         // playFile may acknowledge before that file and its clock become visible.
@@ -425,10 +438,14 @@ class BackgroundButtons {
             startup.phase='file';
             startup.state=typeof state==='string'?state:null;
             startup.time=t && Number.isFinite(t.elapsed) && Number.isFinite(t.total)?{elapsed:t.elapsed,total:t.total}:null;
-            if(!resumedPending && ['PLAYER_STATE_STOP','PLAYER_STATE_PAUSE'].includes(state) &&
+            // MP40 may acknowledge PLAY before the reopened decoder can consume it.
+            // Recheck the file and grant before one delayed retry for the screen command.
+            const retry=resumeAttempts===1 && screenResume && screenResume() &&
+                state==='PLAYER_STATE_PAUSE' && readAt>=retryAt;
+            if((!resumeAttempts || retry) && ['PLAYER_STATE_STOP','PLAYER_STATE_PAUSE'].includes(state) &&
                     require('./idle_route').sameFileSnapshot({rows:await rows(h),state,meta,folders:paths,time:t},next)){
-                await require('./idle_route').resumePending(d.opts,next,valid,h);
-                resumedPending=true;first=null;firstAt=0;continue;
+                await require('./idle_route').resumePending(d.opts,next,retry?()=>valid() && screenResume():valid,h);
+                resumeAttempts++;retryAt=Date.now()+750;first=null;firstAt=0;continue;
             }
             if(state==='PLAYER_STATE_PLAY' && t && Number.isFinite(t.elapsed) && t.elapsed>=0 &&
                     Number.isFinite(t.total) && t.total>1 && t.elapsed<=t.total && await identity(meta,next,state,paths) &&

@@ -4,6 +4,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+from unittest.mock import patch
 import unittest
 from pathlib import Path
 svc=Path(__file__).resolve().parents[1]/'service'
@@ -12,6 +13,58 @@ from live_windows import Windows
 from mp4_core import HDR,REC
 
 class Prepared(unittest.TestCase):
+    def test_adaptive_live(self):
+        import vk_live_fetch as live
+        host=os.environ.get('FFMPEG','ffmpeg')
+        master=['#EXTM3U']
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            for height,rate in [(90,100000),(180,300000),(270,800000)]:
+                dest=root/str(height)
+                dest.mkdir()
+                subprocess.run([host,'-v','error','-f','lavfi','-i','testsrc2=size=%dx%d:rate=10'%(height*2,height),
+                                '-f','lavfi','-i','sine=sample_rate=48000','-t','16','-c:v','libx264','-g','20',
+                                '-sc_threshold','0','-c:a','aac','-f','hls','-hls_time','2','-hls_list_size','0',
+                                '-hls_segment_filename',str(dest/'%d.ts'),str(dest/'media')],check=True)
+                master.extend(['#EXT-X-STREAM-INF:RESOLUTION=%dx%d,BANDWIDTH=%d'%(height*2,height,rate),str(height)+'/media'])
+            source='https://cdn.test/master'
+            def manifest(web,url,probe=False):
+                lines=master if url==source else (root/url.split('cdn.test/')[1]).read_text().splitlines()
+                return lines,url
+            def run(mode, misaligned=False):
+                folder=root/('out-'+str(mode)+str(misaligned));folder.mkdir()
+                output=Windows(folder,host,window_seconds=4,emit=lambda **v:None)
+                clock=[0]
+                fetched=[]
+                def fetch(web,url,limit,timeout=10):
+                    rel=url.split('cdn.test/')[1]
+                    height,index=rel.split('/')
+                    seq=int(index.split('.')[0])
+                    data=(root/rel).read_bytes()
+                    if misaligned and int(height)>90:
+                        data=(root/height/'0.ts').read_bytes()
+                    clock[0]+=len(data)*8/(50000 if seq>=4 else 5000000)
+                    fetched.append((int(height),seq))
+                    return data,url
+                actual=[]
+                segment=output.segment
+                def collect(data,seconds,seq,target):
+                    actual.append((fetched[-1][0],seq))
+                    segment(data,seconds,seq,target)
+                output.segment=collect
+                with patch.object(live,'playlist',manifest), patch.object(live,'_read_resource',fetch), \
+                     patch.object(live.time,'monotonic',lambda:clock[0]):
+                    live.fetch_live(None,source,mode,output)
+                output.finish()
+                self.assertEqual([seq for _,seq in actual],list(range(8)))
+                for window in folder.glob('w*'):
+                    for name in ['video.h264','audio.m4a']:
+                        subprocess.run([host,'-v','error','-xerror','-i',str(window/name),'-f','null','-'],check=True)
+                return [h for h,_ in actual]
+            self.assertEqual(run('auto'),[90,90,180,180,270,270,90,90])
+            self.assertEqual(run('auto',True),[90]*8)
+            self.assertEqual(run(180),[180]*8)
+
     def test_boundaries(self):
         host=os.environ.get('FFMPEG','ffmpeg')
         remux=os.environ.get('LIVE_REMUX') or str(svc/'live-remux')

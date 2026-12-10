@@ -123,8 +123,9 @@ class Display {
             if (v) this.barOff = 0;                   // the HMI builds the screen afresh
             if (!v) this.closeSheet();
             this._syncVisible();
+            if(this.ui.embedded)this._grab();
         });
-        if (this.ui.onFocus) this.ui.onFocus((name) => { if (name === this.screen.name) { this._syncVisible(); this._lost(); } });
+        if (this.ui.onFocus) this.ui.onFocus((name) => { if (name === this.screen.name) { this._syncVisible(); this._grab(); this._lost(); } });
         if (this.ui.onTop) this.ui.onTop(() => this._syncVisible());    // a menu of ours over the page, or back
         settings.onChange((k) => {
             if (k === 'layout' || k === 'renderer') this.closeSheet();
@@ -202,13 +203,13 @@ class Display {
                 this._lost();                       // (shows the HMI's bar again)
             }, 1500);
         });
-        gpu.on('ccu', (v) => { if (this.gpu !== gpu) return; if (this.onCcu && !this.own()) this.onCcu(v); else this._ccu(v); });
-        gpu.on('touch', (phase, x, y) => { if (this.gpu === gpu) this._touch(phase, x, y); });
+        gpu.on('ccu', (v) => { if (this.gpu !== gpu || this.nativeInput) return; if (this.onCcu && !this.own()) this.onCcu(v); else this._ccu(v); });
+        gpu.on('touch', (phase, x, y) => { if (this.gpu === gpu && !this.nativeInput) this._touch(phase, x, y); });
         // the HMI was touched outside the tabs: shown again unless that left the screen
         gpu.on('closed', () => setTimeout(() => { if (this.gpu === gpu) this._syncVisible(); }, 700));
         G.onLayerDrop((id) => { if (this.gpu) this.gpu.dropLayer(id); });
         gpu.connect();
-        if (this.grabbing) gpu.grab(true);
+        if (this.grabbing && !this.nativeInput) gpu.grab(true);
     }
 
     /** the iDrive controller to this app alone while on (GPU renderer + mgu-inputgate.so needed) */
@@ -217,8 +218,18 @@ class Display {
         this._grab();
     }
     /** held: the app asked (grab), or the kit runs the screen (own) and the HMI has the controller gate */
+    setNativeInput(open) {
+        this.nativeInput = open;
+        this.ccuLast = null;
+        this._grab();
+        this._syncVisible();
+        if (!open) this._lost();
+    }
     _grab() {
         if (!this.gpu) return;
+        if(this.nativeInput || (this.ui.embedded && (!this.ui.isVisible(this.screen.name) || !this.ui.hasFocus(this.screen.name)))){
+            this.gpu.grab(false);this.gpu.claim([]);return;
+        }
         const gate = !this.gpu.native || !this.gpu.info || this.gpu.info.controller;
         this.gpu.grab(this.grabbing || (this.own() && gate && !process.env.MGU_NO_GRAB));
     }
@@ -362,15 +373,15 @@ class Display {
             }
             if (d) { this.sheet.move(d); this._paintSheet(); }
             if (press) this._sheetResult(() => this.sheet.press());
-            if (tilt === 'W') this._sheetResult(() => this.sheet.back());
+            if (tilt === 'W' && !this.ui.embedded) this._sheetResult(() => this.sheet.back());
             return;
         }
         // pushed left: the app's own back first (ctx.onBack returns true when it took it: a mode of its page)
-        if (tilt === 'W' && this.onBack) { let took = false; try { took = !!this.onBack(false); } catch (e) { this.log.error('back', e); } if (took) return; }
+        if (tilt === 'W' && !this.ui.embedded && this.onBack) { let took = false; try { took = !!this.onBack(false); } catch (e) { this.log.error('back', e); } if (took) return; }
         // pushed up / down / left / right: the nearest place that way; left with nothing there goes back (leaves the app)
         if (tilt) {
             const to = this._toward(tilt, here);
-            if (to) { this._focus(to); this._repaint(); } else if (tilt === 'W' && !this._edgeBack()) this._back();
+            if (to) { this._focus(to); this._repaint(); } else if (tilt === 'W' && !this.ui.embedded && !this._edgeBack()) this._back();
             return;
         }
         // one row of places for the knob: the header's tabs, the page's buttons and rows, the bar
@@ -586,7 +597,13 @@ class Display {
 
     /** The tabs of the frame just sent (rects in logical px, or in the surface's for the header). */
     _claimTabs(rects, r) {
+        if (this.nativeInput) { this.gpu.claim([]); return; }
         const pl = this.place;
+        if(this.gpu.embedded){
+            const claim=this.ui.hasFocus(this.screen.name) && this._shown();
+            this.gpu.claim(claim ? [{x:0,y:0,w:pl.w/pl.scale,h:pl.h/pl.scale}] : []);
+            return;
+        }
         const logical = (q) => (r ? q : { i: q.i, x: (q.x - pl.ox) / pl.scale, y: (q.y - pl.oy) / pl.scale, w: q.w / pl.scale, h: q.h / pl.scale });
         this.tabs = (rects || []).map(logical);
         const W = pl.w, hx = this.left() - pl.x, by = pl.h - this.barH();
@@ -640,7 +657,13 @@ class Display {
         if (!this.gpu || !this.gpu.ready) return;
         const scr = this.gpu.screen, v = this.layout();
         let pl;
-        if (v === 'full' && this.responsiveFill()) {
+        if (this.gpu.embedded && this.gpu.info && this.gpu.info.embedBox) {
+            const box=this.gpu.info.embedBox;
+            const scale=Math.min(box.w/PAGE.w,box.h/PAGE.h);
+            const pageHeight=Math.floor(box.h/scale);
+            pl={x:box.x,y:box.y,w:box.w,h:box.h,scale,ox:0,oy:0,full:true,
+                pageHeight,extra:pageHeight-PAGE.h,touchX:0};
+        } else if (v === 'full' && this.responsiveFill()) {
             pl=fillPlacement(scr,this.screen.contentLeft,this.screen.safeLeft || 0);
         } else if (v === 'standard' || scr.w !== HMI.screen.w || scr.h !== HMI.screen.h) {
             pl = { x: HMI.img.x, y: HMI.img.y, w: HMI.img.w, h: HMI.img.h, scale: 1, ox: 0, oy: 0, full: false };
@@ -713,10 +736,11 @@ class Display {
 
     /** the screen is up and not covered by an HMI popup */
     _shown() {
+        if (this.nativeInput) return false;
         // the HMI's settings screen over ours (no drawn settings: another renderer, software): it shows, not our picture
         // and none of our other screens in front of it (RideTube's Search menu, which the HMI's stack lists over it)
         const top = this.ui.topScreen ? this.ui.topScreen() : null;
-        return this.ui.isVisible(this.screen.name) && !this.ui.isVisible('SETTINGS') && (!this.ui.hasFocus || this.ui.hasFocus(this.screen.name))
+        return this.ui.isVisible(this.screen.name) && !this.ui.isVisible('SETTINGS') && (this.ui.embedded || !this.ui.hasFocus || this.ui.hasFocus(this.screen.name))
             && (top === null || top === this.screen.name);
     }
 
@@ -729,7 +753,7 @@ class Display {
         if (!this.gpu) return;
         const on = this._shown();
         if (!on && this.showTimer) { clearTimeout(this.showTimer); this.showTimer = null; }
-        if (on && !this.gpu.visible) {
+        if (on && !this.gpu.visible && !this.ui.embedded) {
             // the HMI zooms / slides its page in when the screen opens: the picture shows once the page
             // stands where it ends, not shifted and too big for a moment on top of the animation
             if (!this.showTimer) {

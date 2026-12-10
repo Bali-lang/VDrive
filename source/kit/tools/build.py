@@ -313,6 +313,31 @@ def build_ui(spec, language='en'):
                 f'        <layoutGroup id="{gid}" name="List">', '            <property id="3" value="1"/>'] + cx_all + ['        </layoutGroup>',
                 f'        <layoutGroup id="{tgid}" name="Titlebar">', f'            <component id="{tid}" type="title"/>', '        </layoutGroup>', '    </container>']
         ui['containers'][str(cid)] = {'type': pop['type'], 'name': pop['name'], 'components': comps}
+    # ID7 compositor hosts; the original canvas remains the layer/software entry.
+    base = screens[0] if screens else {}
+    parent = None
+    for level in range(base.get('embedDepth', -1) + 1):
+        cid, group, title, list_id, button = nid(), nid(), nid(), nid(), nid()
+        name = 'EMBED_' + str(level)
+        state_ids[name] = cid
+        container = {'type': 'state', 'name': name, 'components': {
+            str(title): {'type': 'title', 'name': name + '_TITLE',
+                         'rows': [text_row(base['name'] + '_TITLE', base.get('title', spec['title']))]}}}
+        container['components'][str(button)] = {'type': 'button', 'name': name + '_FOCUS',
+            'properties': {'Visible': {'value': 1, 'type': 'UInt'}, 'Focusable': {'value': 3, 'type': 'UInt'}}}
+        xml.append(f'    <container id="{cid}" type="state" widget="LT_State_A4A_WelcomeApp">')
+        if parent is not None:
+            xml.append(f'        <property id="9" value="{parent}"/>')
+            container['properties'] = {'ParentState': {'value': parent, 'type': 'UInt'}}
+        xml.extend([f'        <layoutGroup id="{group}" name="Titlebar">',
+                    f'            <component id="{title}" type="title"/>',
+                    '        </layoutGroup>', f'        <layoutGroup id="{list_id}" name="List">',
+                    '            <property id="3" value="1"/>',
+                    f'            <component id="{button}" type="button" widget="LT_Button_1Row">',
+                    '                <property id="2" value="1"/>', '                <property id="3" value="3"/>',
+                    '            </component>', '        </layoutGroup>', '    </container>'])
+        ui['containers'][str(cid)] = container
+        parent = cid
     xml.append('</application>')
     return '\n'.join(xml) + '\n', ui, strings, state_ids
 

@@ -306,18 +306,19 @@ async function resetSeekRoute(a,id,current){
     }
     note(undefined,'retire-timeout');throw failure();
 }
-// Explicit foreground recovery of a private player left in STOP by a previous
-// failed VDrive open. A playing/paused or foreign decoder never qualifies.
+// Recover a completed private file, or a recorded private STOP, on explicit selection.
 async function recoverPrivate(a,id,current,focus){
     const opts=a.opts,session=opts.idleSession,grant=opts.nativeGrant,revision=opts.routeRevision||0;
     if(!opts.closeBorrowedOwned || !focus || typeof focus.sameFocus!=='function' || typeof focus.primary!=='function' ||
             focus!==session || focus.privateReset ||
-            !recorded(opts,id,false) || opts.borrowClosing)return false;
+            opts.borrowClosing)return false;
     const intact=()=>current() && opts.idleSession===focus && focus.primary() && focus.foreground() &&
         focus.sameFocus() && ['selected','unavailable'].includes(focus.selection) &&
         opts.nativeGrant===grant && revision===(opts.routeRevision||0);
     const readPrivate=s=>{
-        if(s.state!=='PLAYER_STATE_STOP' || !connected(s.rows,id) || !Array.isArray(s.folders) ||
+        const completed=completedPin(opts,s,id);
+        if(completed)return completed;
+        if(!recorded(opts,id,false) || s.state!=='PLAYER_STATE_STOP' || !connected(s.rows,id) || !Array.isArray(s.folders) ||
                 !Array.isArray(s.meta) || !s.time || !Number.isFinite(s.time.elapsed) || s.time.elapsed<0 ||
                 !Number.isFinite(s.time.total) || s.time.total<s.time.elapsed)return null;
         const names=s.folders.map(x=>x && typeof x.name==='string'?x.name.replace(/^file:\/\//,''):null).filter(Boolean);
@@ -336,10 +337,20 @@ async function recoverPrivate(a,id,current,focus){
     if(!h || !intact())return false;
     await wait(75);
     const last=await snapshot(a),again=readPrivate(last);
-    if(!again || !intact() || again.file!==h.file || first.time.elapsed!==last.time.elapsed ||
-            first.time.total!==last.time.total)return false;
+    if(!again || !intact() || again.file!==h.file || first.state!==last.state ||
+            first.time.elapsed!==last.time.elapsed || first.time.total!==last.time.total)return false;
+    if(h.completed && (!again.completed || again.marker!==h.marker ||
+            again.opened.ino!==h.opened.ino || again.opened.dev!==h.opened.dev))return false;
     const done=await require('./native_retire').close(opts,{id,cc:a.cc,grant,role:'explicit-private-recovery'},intact,last.rows);
     if(!done)return false;
+    // A native read can show removal before the subscription delivers it.
+    // Wait for that event before a new grant can observe the old disconnect.
+    if(h.completed){
+        const deadline=Date.now()+2500;
+        const selected=()=>opts.idleSession===focus && focus.primary() && focus.foreground();
+        while(opts.observedRoute===id && selected() && Date.now()<deadline)await wait(25);
+        if(opts.observedRoute===id || !selected())throw denied();
+    }
     focus.privateReset=Object.assign({},h,{retired:true});
     return true;
 }
@@ -750,20 +761,27 @@ function protectedPin(opts,file){
     }catch(e){return null;}
     finally{if(fd!==undefined)fs.closeSync(fd);}
 }
-function terminalPin(opts,s,id){
+// MP40 can retain a finished private file in either STOP or PAUSE.
+function completedPin(opts,s,id){
     const t=s.time;
-    if(!connected(s.rows,id) || s.state!=='PLAYER_STATE_STOP' || !t ||
+    if(!['PLAYER_STATE_STOP','PLAYER_STATE_PAUSE'].includes(s.state) || !connected(s.rows,id) || !t ||
             !Number.isSafeInteger(t.total) || t.total<=1 || t.elapsed!==t.total ||
             !Array.isArray(s.folders) || s.folders.length!==1 || !Array.isArray(s.meta))return null;
     const raw=s.folders[0] && s.folders[0].name;
     if(typeof raw!=='string')return null;
     const pin=protectedPin(opts,raw.replace(/^file:\/\//,''));
-    if(!pin || texts(s.meta).some(r=>[16,'FILE_NAME',42,'DESCRIPTION'].includes(r.key) && !ident.provesFile([r],pin)))return null;
+    if(!pin || texts(s.meta).some(r=>[16,'FILE_NAME',42,'DESCRIPTION'].includes(r.key) && !ident.provesFile([r],pin)) ||
+            !ident.engineHasFile(pin.file,pin.opened) || !quiescent(pin))return null;
+    return Object.assign(pin,{id,completed:true,total:t.total});
+}
+function terminalPin(opts,s,id){
+    if(s.state!=='PLAYER_STATE_STOP')return null;
+    const pin=completedPin(opts,s,id);
+    if(!pin)return null;
     const g=opts.nativeGrant;
     const liveGrant=g && !g.revoked && g.seen && g.id===id && g.lastPlayingFile===pin.file;
     if(!liveGrant && !recorded(opts,id,false))return null;
-    if(!ident.engineHasFile(pin.file,pin.opened) || !quiescent(pin))return null;
-    pin.total=t.total;return pin;
+    return pin;
 }
 async function busyEvidence(a,id,focus){
     try{
@@ -812,4 +830,4 @@ async function beforeChoice(opts,h,session,current){
     }
     return false;
 }
-module.exports={vodEnded,recoverPrivate,resetSeekRoute,unusedSeekReservation,busyEvidence,foreignFile,captureLiveEnd,liveWindow,committed,settled,firstOpenVisible,resumeOpened,resumePending,sameFileSnapshot:ownFile,beforeChoice,heldPlayback,retainedStopped,snapshot,open,recorded,release,authorize,confirm,observe,stopped};
+module.exports={completedPin,vodEnded,recoverPrivate,resetSeekRoute,unusedSeekReservation,busyEvidence,foreignFile,captureLiveEnd,liveWindow,committed,settled,firstOpenVisible,resumeOpened,resumePending,sameFileSnapshot:ownFile,beforeChoice,heldPlayback,retainedStopped,snapshot,open,recorded,release,authorize,confirm,observe,stopped};

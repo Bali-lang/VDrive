@@ -1,0 +1,78 @@
+'use strict';
+const assert=require('assert'),fs=require('fs'),os=require('os'),path=require('path'),Audio=require('../service/audio').Audio,U=require('../service/util');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'yamusic-native-audio-')),calls=[];let routes=[],listGate,connectGate,forwarded=['STOP'],omitId=false;const handlers={};
+let itemPath, fileAck, clockHook, deferSwitch=false;
+const fake={buildProxy:async(desc,instance)=>{
+    const media=desc.serviceId===0xB042;calls.push(['proxy',desc.serviceId,instance]);
+    if(media)assert.strictEqual(desc.fields.currentItemTime.getter.id,15);
+    return {init:async()=>{},subscribe:s=>{if(media)handlers[s.name]=s.onReceive;},isAvailable:async()=>true,
+        getValue:async name=>{calls.push(['get',name]);if(name==='currentItemTime'){if(clockHook)await clockHook();return {elapsed:12000,total:180000};}if(name==='currentItemPath')return {path:itemPath};if(name==='playerState')return 'PLAYER_STATE_PLAY';if(name==='configureButtonEventForwarding')return forwarded.slice();return listGate?listGate.promise:routes;},
+        setValue:async(name,value)=>{assert.strictEqual(name,'configureButtonEventForwarding');calls.push(['forward',value.slice()]);forwarded=value.slice();},
+        callMethod:async(name,args)=>{calls.push([name,args]);if(name==='connect'){routes=[{sourceID:1046,sinkID:1024,mainConnectionID:4,connectionState:'CS_CONNECTED'}];if(connectGate)await connectGate.promise;}if(name==='disconnect')routes=[];if(name==='playFile'){if(fileAck)await fileAck;if(!deferSwitch)itemPath=args.path;}return name==='connect'?(omitId?{amError:'E_ALREADY_EXISTS'}:{amError:'E_OK',mainConnectionID:4}):{EntError:'OK',amError:'E_OK'};}};
+}};
+(async()=>{
+    const audio=new Audio({someip:fake,srcGen:path.join(dir,'absent'),catalog:path.join(dir,'missing'),stateDir:dir,etcDir:dir,availWaitMs:100,log:()=>{}},{time:()=>{},state:()=>{},error:()=>{}});
+    assert.strictEqual(calls.length,0);
+    await audio.play('/fixture/audio.mp3');assert(calls.some(c=>c[0]==='connect' && c[1].sourceID===1046 && c[1].sinkID===1024));
+    assert(await audio.ownsConnection(),'wheel can control our current route');
+    routes[0].connectionState=2;assert(await audio.ownsConnection(),'numeric CS_CONNECTED is accepted');
+    routes[0].connectionState='CS_SUSPENDED';assert.strictEqual(await audio.ownsConnection(),false,'suspended route belongs to another entertainment source');routes[0].connectionState='CS_CONNECTED';
+    await audio.seek(0);assert(calls.some(c=>c[0]==='setTime' && c[1].newTimeElapsed===1));
+    assert.deepStrictEqual(await audio.currentTime(),{elapsed:12000,total:180000});
+    await audio.release();assert(calls.some(c=>c[0]==='sendButtonEvent' && c[1].button==='STOP'));assert(calls.some(c=>c[0]==='disconnect' && c[1].mainConnectionID===4));
+    const count=calls.length;await audio.release();assert.strictEqual(calls.length,count);
+    await audio.play('/fixture/another.mp3');routes=[{sourceID:1046,mainConnectionID:9}];const lost=calls.length;
+    assert.strictEqual(await audio.ownsConnection(),false,'wheel must not control a replacement route');
+    await audio.release();assert(!calls.slice(lost).some(c=>c[0]==='sendButtonEvent' || c[0]==='disconnect'),'cleanup cannot stop or disconnect the replacement source');
+    assert.strictEqual(await audio.currentState(),'PLAYER_STATE_PLAY');
+    let current=true,resolveList;listGate={promise:new Promise(r=>{resolveList=r;})};const sweep=audio.dropLeftovers(()=>current);await new Promise(r=>setImmediate(r));current=false;const sweepAt=calls.length;
+    resolveList([{sourceID:1046,mainConnectionID:99}]);await sweep;listGate=null;assert(!calls.slice(sweepAt).some(c=>c[0]==='disconnect'),'cancelled stale connection read cannot disconnect a new source');
+    current=true;let resolveConnect;connectGate={promise:new Promise(r=>{resolveConnect=r;})};const playing=audio.play('/fixture/cancelled.mp3',()=>current);await new Promise(r=>setImmediate(r));current=false;const connectAt=calls.length;resolveConnect();await playing;connectGate=null;
+    assert(!calls.slice(connectAt).some(c=>c[0]==='playFile'),'cancelled connect cannot open media');await audio.release();
+    const nativeCommands=[],second=new Audio(audio.opts,{time:()=>{},state:()=>{},error:()=>{},control:cmd=>nativeCommands.push(cmd)});
+    const d=await second.descriptions(),en={PLAY:0,PAUSE:1,STOP:2,ITEM_NEXT:3,ITEM_PREV:4};
+    d.MediaPlayer.fields.configureButtonEventForwarding={getter:{id:520},setter:{id:536},schema:{t:'ArrayD',e:{t:'Enum',e:en}}};
+    d.MediaPlayer.fields.currentItemPath={getter:{id:14}};
+    d.MediaPlayer.events.buttonEventForward={schema:{t:'Struct',e:[{n:'button',t:'Enum',e:en},{n:'action',t:'Enum',e:{PRESS:0,RELEASE:1}}]}};
+    omitId=true;await second.play('/fixture/native.mp3');omitId=false;assert.strictEqual(second.connId,4,'missing connect reply id resolved from our explicit source/sink route');
+    await second.enableButtons(()=>true);assert.deepStrictEqual(forwarded,['ITEM_NEXT','ITEM_PREV']);
+    handlers.buttonEventForward({button:'ITEM_NEXT',action:'PRESS'});assert.deepStrictEqual(nativeCommands,['next']);
+    const releasing=calls.length;await second.release();const cleanup=calls.slice(releasing);
+    assert(cleanup.findIndex(c=>c[0]==='sendButtonEvent'&&c[1].button==='STOP')<cleanup.findIndex(c=>c[0]==='forward'&&c[1][0]==='STOP'),'STOP precedes restoration of a configuration that forwards STOP');
+    assert.deepStrictEqual(forwarded,['STOP']);
+    await second.play('/fixture/native-again.mp3');await second.enableButtons(()=>true);routes=[{sourceID:1046,sinkID:1024,mainConnectionID:99}];
+    const foreignAt=calls.length;await second.release();assert(!calls.slice(foreignAt).some(c=>c[0]==='forward'||c[0]==='sendButtonEvent'||c[0]==='disconnect'),'foreign source is neither reconfigured nor stopped');
+    await second.play('/fixture/connecting.mp3');routes[0].connectionState='CS_CONNECTING';
+    assert(!await second.ownsConnection());const closing=calls.length;await second.release();
+    assert(calls.slice(closing).some(c=>c[0]==='disconnect' && c[1].mainConnectionID===4));
+    assert(!calls.slice(closing).some(c=>c[0]==='sendButtonEvent'),'disconnect our pending route without STOP on the shared player');
+    await second.play('/fixture/old.mp3');await second.identifyFile();assert(second.pathKnown);
+    let accept;fileAck=new Promise(r=>{accept=r;});deferSwitch=true;
+    const pending=second.replay('/fixture/new.mp3',()=>true);
+    while(!calls.some(c=>c[0]==='playFile' && c[1].path==='/fixture/new.mp3'))await new Promise(r=>setImmediate(r));
+    const cleanAt=calls.length,clean=second.release();accept();await pending;await clean;fileAck=null;deferSwitch=false;
+    assert.strictEqual(itemPath,'/fixture/old.mp3');assert(calls.slice(cleanAt).some(c=>c[0]==='sendButtonEvent'));assert.strictEqual(routes.length,0);
+    await second.play('/fixture/our.mp3');await second.identifyFile();itemPath='/different/player.mp3';
+    assert(!await second.ownsConnection());const replaced=calls.length;await second.release();
+    assert(!calls.slice(replaced).some(c=>c[0]==='sendButtonEvent'||c[0]==='disconnect'),'same ID and source playing a foreign path');
+    await second.play('/fixture/ours.mp3');await second.identifyFile();
+    current=true;clockHook=()=>{current=false;};const cancelAt=calls.length;
+    await second.replay('/fixture/cancel.mp3',()=>current);
+    assert(!calls.slice(cancelAt).some(c=>c[0]==='playFile'||c[0]==='sendButtonEvent'));
+    clockHook=()=>{throw new Error('one missing clock');};
+    const before=await second.replay('/fixture/known-new.mp3',()=>true,{durationMs:120000});
+    assert.strictEqual(before.clock,null);assert.strictEqual(before.path,'/fixture/ours.mp3');
+    clockHook=null;
+    const superseded=await second.replay('/fixture/another-new.mp3',()=>true,{durationMs:120000});
+    assert.strictEqual(superseded.pendingDuration,true,'a cancelled equal-duration ACK could arrive during the next attempt');
+    assert.strictEqual(superseded.pendingPath,false);
+    clockHook=()=>{routes=[{sourceID:1046,sinkID:1024,mainConnectionID:93,connectionState:2}];};
+    let lostRoute;const swap=calls.length;
+    try{await second.replay('/fixture/lost.mp3',()=>true);}catch(e){lostRoute=e;}
+    assert(lostRoute && /аудиоканал/.test(lostRoute.message));await second.release();
+    assert(!calls.slice(swap).some(c=>['playFile','sendButtonEvent','disconnect'].includes(c[0])),'route changed while taking pre-play samples');
+    clockHook=null;await second.play('/fixture/path-lost.mp3');await second.identifyFile();itemPath=null;
+    const blank=calls.length;await second.release();
+    assert(!calls.slice(blank).some(c=>['sendButtonEvent','disconnect'].includes(c[0])),'previously readable target is now unknown');
+    U.remove(dir);console.log('PASS: target Node'+process.versions.node+' BMW descriptors, connect/playFile, getter, seek and STOP/disconnect (SOME/IP fixture)');
+})().catch(e=>{console.error(e.stack);U.remove(dir);process.exitCode=1;});

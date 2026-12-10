@@ -13,6 +13,7 @@ function install(d) {
     const check = d.checkBuffering.bind(d);
     const time = d.onTime.bind(d);
     d.onTime = value => {
+        if(d.opts.mgaAudio&&(d.opts.mgaAudio.suspended||d.opts.mgaAudio.releasing))return;
         if (d.streamWait && !d.tickWaiter) return;
         return time(value);
     };
@@ -37,11 +38,11 @@ function install(d) {
     }
     d.hold=function(ms){
         if(!tracked())return legacyHold(ms);
-        const c=d.cur,gen=d.gen;
+        const c=d.cur,gen=d.gen,epoch=d.audioEpoch;
         d.elapsed=ms;d.stoppedAt=ms;d.sawPlay=false;
-        if(pendingHold && pendingHold.gen===gen)return pendingHold.done;
-        const entry={gen};pendingHold=entry;
-        const current=()=>d.cur===c && d.gen===gen && c && !c.stopped;
+        if(pendingHold && pendingHold.gen===gen && pendingHold.epoch===epoch)return pendingHold.done;
+        const entry={gen,epoch};pendingHold=entry;
+        const current=()=>d.cur===c && d.gen===gen && d.audioEpoch===epoch && c && !c.stopped;
         entry.done=(async()=>{
             if(d.audio.positioning)await d.audio.finishSeek();
             if(opening)await opening;
@@ -62,11 +63,11 @@ function install(d) {
             d.streamWait.ms = ms; d.elapsed = ms; d.stoppedAt = ms;
             return d.streamWait;
         }
-        const wait = {gen:d.gen, ms:ms, recovering:false};
+        const wait = {gen:d.gen, epoch:d.audioEpoch, ms:ms, recovering:false};
         d.streamWait = wait;
         d.toYtdec('pause');
         wait.stopped = Promise.resolve(d.hold(ms)).catch(error => {
-            if (wait.gen === d.gen) return d.failPlayback(error.message);
+            if ((wait.gen === d.gen && wait.epoch === d.audioEpoch)) return d.failPlayback(error.message);
         });
         return wait;
     }
@@ -76,7 +77,7 @@ function install(d) {
                 !d.paused && !d.switching && !d.headWait && d.elapsed + 1000 > d.fetchedMs) hold(d.elapsed);
         check();
         const wait = d.streamWait;
-        if (!wait || wait.recovering || wait.gen !== d.gen || d.paused || d.switching || d.headWait || d.state !== 'playing') return;
+        if (!wait || wait.recovering || (wait.gen !== d.gen || wait.epoch !== d.audioEpoch) || d.paused || d.switching || d.headWait || d.state !== 'playing') return;
         if (d.videoOn && d.fetchedMs !== Infinity && d.fetchedMs < wait.ms + d.opts.startVideoMs) return;
         if (d.head && !d.fullReady && wait.ms > d.head.ms - d.opts.headMarginMs) {
             if (!d.cur || !(d.cur.latestHeadMs >= wait.ms + d.opts.headMarginMs)) return;
@@ -85,26 +86,27 @@ function install(d) {
         wait.recovering = true;
         const target = wait.ms;
         wait.stopped.then(async () => {
-            if (wait.gen !== d.gen || d.paused) return;
+            if ((wait.gen !== d.gen || wait.epoch !== d.audioEpoch) || d.paused) return;
             d.stoppedAt = wait.ms;
             await d.replayAt('buffer');
         }).catch(error => {
-            if (wait.gen === d.gen) return d.failPlayback(error.message);
+            if ((wait.gen === d.gen && wait.epoch === d.audioEpoch)) return d.failPlayback(error.message);
         }).then(() => {
             if (d.streamWait !== wait) return;
-            if (wait.gen === d.gen && (wait.ms !== target || d.paused) &&
+            if ((wait.gen === d.gen && wait.epoch === d.audioEpoch) && (wait.ms !== target || d.paused) &&
                     (d.state === 'playing' || d.state === 'paused')) {
                 wait.stopped = Promise.resolve(d.hold(wait.ms));
                 if (d.fullReady) { d.head = null; d.headWait = false; }
                 wait.recovering = false; d.checkBuffering();
             } else {
                 d.streamWait = null; check();
-                if (wait.gen === d.gen && d.head && d.fullReady) d.onFullAudio();
+                if ((wait.gen === d.gen && wait.epoch === d.audioEpoch) && d.head && d.fullReady) d.onFullAudio();
             }
         });
     };
     const seek = d.seek.bind(d);
     d.seek = async function (ms) {
+        if(d.cur)d.cur.externalStop=null;
         ms = Math.max(0, Math.floor(Number(ms) || 0));
         if (d.total) ms = Math.min(ms, Math.max(0, d.total - 1000));
         const c = d.cur;
@@ -140,14 +142,14 @@ function install(d) {
             if (pendingIndex || ms + 150 < start || distant) {
                 const restore = {ms:ms, paused:d.paused || (d.restart && d.restart.paused), height:c.height, durationMs:c.durationMs || d.total, restore:true};
                 if(tracked() || freshSeek){
-                    const move={clip:c,gen:d.gen,ms,choice:d.itemChoice};pendingSeekHold=move;
+                    const move={clip:c,gen:d.gen,epoch:d.audioEpoch,ms,choice:d.itemChoice};pendingSeekHold=move;
                     move.done=(async()=>{
                         const b=d.backgroundButtons,client=d.client,revision=b.revision,epoch=b.viewEpoch||0;
                         const foreground=!!client && !b.viewHidden;
                         const choice=()=>d.client===client && b.revision===revision &&
                             (!foreground || !b.viewHidden && (b.viewEpoch||0)===epoch);
                         const current=()=>pendingSeekHold===move && d.cur===c && !c.stopped &&
-                            d.gen===move.gen && d.itemChoice===move.choice && choice();
+                            d.gen===move.gen && d.audioEpoch===move.epoch && d.itemChoice===move.choice && choice();
                         let previous=freshSeek && preparing.seekRestart.previous;
                         if(opening)await opening;
                         if(!current())return;
@@ -203,6 +205,7 @@ function install(d) {
     };
     const pause = d.pause.bind(d);
     d.pause = function () {
+        if(d.cur)d.cur.externalStop=null;
         const reopening = d.switching && d.state === 'playing' && !d.waiting();
         if (reopening) d.audioPauseRevision++;
         const stopped = pause();
@@ -211,6 +214,7 @@ function install(d) {
     };
     const resume = d.resume.bind(d);
     d.resume = function () {
+        if(d.cur)d.cur.externalStop=null;
         if (d.switching && d.state === 'paused') {
             d.paused = false; d.setState('playing'); return Promise.resolve();
         }
@@ -234,7 +238,8 @@ function install(d) {
     };
     async function reopenAt(why, full, operation) {
         if (d.switching || !d.cur) return;
-        const gen = d.gen;
+        const gen=d.gen,epoch=d.audioEpoch;
+        const valid=()=>gen===d.gen && epoch===d.audioEpoch;
         const wait = d.streamWait, waitTarget = wait && wait.ms;
         const movedWait = () => wait && (d.streamWait !== wait || wait.ms !== waitTarget);
         d.switching = true; d.sawPlay = false;
@@ -248,12 +253,30 @@ function install(d) {
             for (;;) {
                 const pauseRevision = d.audioPauseRevision;
                 await d.audioPauseStopped;
-                if (gen !== d.gen || d.paused || movedWait()) return;
+                if (!valid() || d.paused || movedWait()) return;
                 if (pauseRevision !== d.audioPauseRevision) continue;
-                if(pendingHold && pendingHold.gen===gen)await pendingHold.done;
-                if(gen!==d.gen || d.paused || movedWait())return;
+                if(pendingHold && pendingHold.gen===gen && pendingHold.epoch===epoch)await pendingHold.done;
+                if(!valid() || d.paused || movedWait())return;
                 const h=tracked()?await takeCurrent(d.cur):null;
-                if(gen!==d.gen || d.paused || movedWait())return;
+                if(!valid() || d.paused || movedWait())return;
+                // After a screen STOP, MP40 can acknowledge both playFile and PLAY
+                // indefinitely on the held route while the decoder stays in PAUSE.
+                // Use the ordinary fresh-route seek path at the saved movie position.
+                if(why==='resume' && h && h.foreground && h.samePlayback && h.stopObserved && h.stoppedByUs && !h.grant.borrowed){
+                    const c=d.cur,b=d.backgroundButtons;
+                    const choice=()=>d.client===h.client && !b.viewHidden &&
+                        (b.viewEpoch||0)===h.viewEpoch && b.revision===h.sourceRevision;
+                    const held=()=>valid() && choice() && b.transfer===h &&
+                        d.opts.nativeGrant===h.grant && !h.grant.revoked;
+                    const proved=await b.proof(h,held,true);
+                    if(!valid() || d.paused || pauseRevision!==d.audioPauseRevision)return;
+                    if(!proved || !held())throw Error('BMW изменила источник перед продолжением ролика');
+                    const target=d.stoppedAt==null?d.elapsed:d.stoppedAt;
+                    const restore={ms:target,paused:false,height:c.height,durationMs:c.durationMs||d.total,
+                        restore:true,screenResume:true,seekRestart:{current:choice,
+                            previous:{file:h.file,opened:h.opened,marker:h.marker}}};
+                    return d.play(c.id,c.rect,c.fill,target,d.lastQuality,c.skip,restore);
+                }
                 const tick = new Promise(resolve => {
                     wake = () => resolve(true);
                     d.tickWaiter = wake;
@@ -261,26 +284,28 @@ function install(d) {
                 });
                 if(h){
                     operation.handle=h;
-                    const task=d.backgroundButtons.open(h,d.audio,file,()=>d.gen===gen);
+                    const screenResume=why==='resume' && (()=>valid() && !d.paused &&
+                        pauseRevision===d.audioPauseRevision && !movedWait());
+                    const task=d.backgroundButtons.open(h,d.audio,file,valid,screenResume);
                     opening=task;
                     try{await task;}finally{if(opening===task)opening=null;}
                 }else{
                     // Standalone core users without the production native lease.
                     if (!d.audio.backgroundManager) {
                         await d.hold(d.stoppedAt == null ? d.elapsed : d.stoppedAt);
-                        if(gen!==d.gen || pauseRevision!==d.audioPauseRevision)continue;
+                        if(!valid() || pauseRevision!==d.audioPauseRevision)continue;
                         await d.audio.release();
                     }
-                    if(gen!==d.gen || d.paused || movedWait())return;
+                    if(!valid() || d.paused || movedWait())return;
                     await d.startAudio(file,gen);
                 }
-                if (gen !== d.gen) return;
+                if (!valid()) return;
                 // open() itself observes two increasing MP40 clocks for the new file.
                 const started = h || await tick;
                 if(h)d.backgroundClock=null;
                 clearTimeout(timer);
                 if (d.tickWaiter === wake) d.tickWaiter = null;
-                if (gen !== d.gen) return;
+                if (!valid()) return;
                 if (pauseRevision !== d.audioPauseRevision) continue;
                 if (d.paused || movedWait()) return;
                 if (!started) throw new Error('Аудиоплеер не начал воспроизведение');
@@ -291,12 +316,12 @@ function install(d) {
                     target = targetNow();
                     const origin = d.cur.audioOrigin || 0;
                     position = await confirmSeek(d.audio, Math.max(0, target - origin),
-                        () => gen === d.gen && !d.paused && d.state === 'playing' &&
+                        () => valid() && !d.paused && d.state === 'playing' &&
                             pauseRevision === d.audioPauseRevision && !movedWait() &&
                             targetNow() === target,
                         d.opts, line => d.log(line));
                     if (position && origin) position = {elapsed:position.elapsed + origin, total:position.total + origin};
-                    if (gen !== d.gen) return;
+                    if (!valid()) return;
                     if (pauseRevision !== d.audioPauseRevision) break;
                     if (d.paused || movedWait()) return;
                     if (d.state !== 'playing') return;
@@ -312,17 +337,17 @@ function install(d) {
                 break;
             }
         } catch (error) {
-            if (gen === d.gen) { d.switching = false; await d.failPlayback(why + ': ' + error.message); }
+            if (valid()) { d.switching = false; await d.failPlayback(why + ': ' + error.message); }
         } finally {
             clearTimeout(timer);
             if (d.tickWaiter === wake) d.tickWaiter = null;
-            if (gen === d.gen) { d.switching = false; d.checkBuffering(); }
+            if (valid()) { d.switching = false; d.checkBuffering(); }
         }
-        if (gen === d.gen && !d.streamWait && d.head && d.fullReady) return d.onFullAudio();
+        if (valid() && !d.streamWait && d.head && d.fullReady) return d.onFullAudio();
     }
     function replace(why,full){
         if(d.switching || !d.cur)return Promise.resolve();
-        const operation={gen:d.gen,grant:tracked(),handle:null};
+        const operation={gen:d.gen,epoch:d.audioEpoch,grant:tracked(),handle:null};
         reopening=operation;
         operation.done=reopenAt(why,full,operation);
         const clear=()=>{if(reopening===operation)reopening=null;};
@@ -332,10 +357,38 @@ function install(d) {
     // Until the native replacement finishes, the old file and its route are
     // temporarily held by the transfer instead of the Audio handle.
     d.pendingAudioReplacement=function(){
-        return reopening && reopening.grant && reopening.gen===d.gen ? reopening:null;
+        return reopening && reopening.grant && reopening.gen===d.gen && reopening.epoch===d.audioEpoch ? reopening:null;
     };
     d.switchToFull = function () { return replace('audio switch', true); };
     d.replayAt = function (why) { return replace(why || 'audio replay', false); };
+    // Losing the shared player is a local state transition. Ordinary hold()
+    // requires an owned grant and must never be used after that grant is revoked.
+    d.localAudioYield=function(){
+        const channel=d.opts.mgaAudio,c=d.cur,ctx=d.resumeCtx;
+        const transfer=d.backgroundButtons&&d.backgroundButtons.transfer;
+        const live=c&&c.live&&d.live.session;
+        for(const a of [d.audio,live&&live.audio])if(a){
+            if(a.grant)a.grant.revoked=true;
+            if(a.mediaButtons&&a.mediaButtons.abandon)a.mediaButtons.abandon();
+            a.connId=null;a.activeFile=null;a.requestedFile=null;a.grant=null;
+            a.backgroundManager=null;a.backgroundSource=null;
+        }
+        if(transfer&&transfer.grant)transfer.grant.revoked=true;
+        if(d.opts.nativeGrant)d.opts.nativeGrant.revoked=true;
+        if(d.backgroundButtons)d.backgroundButtons.transfer=null;
+        d.opts.stoppedAudioHolder=null;
+        pendingHold=null;opening=null;reopening=null;pendingSeekHold=null;
+        d.audioPauseRevision++;d.audioPauseStopped=Promise.resolve();
+        d.streamWait=null;d.switching=false;d.recovering=false;d.restart=null;d.headWait=false;
+        d.paused=true;d.sawPlay=false;d.toYtdec('pause');
+        if(ctx)d.elapsed=d.stoppedAt=ctx.ms;
+        d.savePos(true);if(c&&c.track)d.ping(c,true);
+        d.cancelTickWait();d.setState(c?'paused':'idle');
+        // Stop only our producer. Its old callbacks cannot restart native audio.
+        if(live)d.live.yieldAudio();
+        else d.stopFetch().catch(()=>{});
+    };
+
 }
 
 module.exports = { install };

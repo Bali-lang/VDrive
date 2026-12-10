@@ -17,7 +17,7 @@ def integers(data, start, count, width=4, signed=False):
     if count < 0 or count > MAX_SAMPLES or start + count * width > len(data):
         raise ValueError('MP4: invalid sample table')
     fmt = ('i' if signed else 'I') if width == 4 else 'Q'
-    return struct.unpack_from('>' + fmt * count, data, start)
+    return struct.unpack_from(f'>{count}{fmt}', data, start)
 
 
 def moov_box(file):
@@ -122,7 +122,7 @@ def track(moov, wanted):
             sy, _ = kid(moov, st, se, b'stss')
             sync = set(integers(moov, sy + 8, struct.unpack_from('>I', moov, sy + 4)[0]))
         except ValueError:
-            sync = set(range(1, count + 1))
+            sync = range(1, count + 1)
         return dict(scale=scale, codec=codec, stsd=moov[ds - 8:de],
                     samples=samples, durations=durations, composition=composition,
                     sync=sync, entry=(ds + 16, ds + 8 + struct.unpack_from('>I', moov, ds + 8)[0]))

@@ -52,7 +52,7 @@ class BandwidthChoice:
         self.rate = None
         self.up = 0
 
-    def choose(self, current, count, elapsed):
+    def choose(self, current, count, elapsed, pending=None):
         measured = 8 * count / max(elapsed, .001)
         self.rate = measured if self.rate is None else .65 * self.rate + .35 * measured
         budget = .70 * min(measured, self.rate)
@@ -63,6 +63,8 @@ class BandwidthChoice:
         if best < current:
             self.up = 0
             return best
+        if pending is not None and current < pending <= best:
+            return pending
         if best > current:
             self.up += 1
             if self.up >= 2:
@@ -155,15 +157,21 @@ class AdaptiveVideo:
     def read(self, count):
         if not 0 <= count <= MAX_SEGMENT:
             raise ValueError('Слишком большой фрагмент MP4')
-        result = bytearray()
-        while len(result) < count:
+        if not count:
+            return b''
+        parts = []
+        remaining = count
+        while remaining:
             if not self.buffer and not self._segment():
                 break
-            take = min(count - len(result), len(self.buffer))
-            result.extend(self.buffer[:take])
-            self.buffer = self.buffer[take:]
-        self.position += len(result)
-        return bytes(result)
+            view = memoryview(self.buffer)
+            take = min(remaining, len(view))
+            parts.append(view[:take])
+            remaining -= take
+            # A header read should not copy the entire unread segment.
+            self.buffer = view[take:] if take < len(view) else b''
+        self.position += count - remaining
+        return b''.join(parts)
 
     def close(self):
         if not self.closed:

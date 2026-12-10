@@ -41,8 +41,10 @@ function published(seconds, now) {
     return d.getDate() + ' ' + MONTHS[d.getMonth()] + (d.getFullYear() !== today.getFullYear() ? ' ' + d.getFullYear() : '');
 }
 function fit(cv, text, size, width, options) {
-    const chars = Array.from(String(text || '')), opts = options || BOLD;
-    if (cv.textWidth(chars.join(''), size, opts) <= width) return chars.join('');
+    text = String(text || '');
+    const opts = options || BOLD;
+    if (cv.textWidth(text, size, opts) <= width) return text;
+    const chars = Array.from(text);
     let lo = 0, hi = chars.length;
     while (lo < hi) {
         const mid = Math.ceil((lo + hi) / 2);
@@ -204,7 +206,7 @@ function overlay(cv,s,a,full) {
     const m=fullMetrics(cv.own && cv.xf ? cv.place : null),x=full ? m.left : 120,y=full ? 0 : 113,w=full ? m.w-m.left : 830,h=full ? m.h : 325;
     const dx=full ? m.dx : 0,dy=full ? m.dy : 0;
     const active=s.connected && activePlayer(s), prev=active && s.player.canPrevious===true, next=active && s.player.canNext===true;
-    const keys=(full ? [] : ['back']).concat('fullscreen',prev ? ['previous'] : [],'rw','toggle','ff',next ? ['next'] : [],'zoom','stop');
+    const keys=(full ? ['comments'] : ['back']).concat('fullscreen',prev ? ['previous'] : [],'rw','toggle','ff',next ? ['next'] : [],'zoom','stop');
     if(s.controlsVisible===false) {
         if(cv.own && cv.target) keys.forEach(key=>{
             target(cv,x-dx,y-dy,w,h,a.wakeControls,'player:'+key,0,a.wakeControls);
@@ -229,6 +231,7 @@ function overlay(cv,s,a,full) {
     icon(cv,s,'player:next','next',center+big/2+gap*2+small,cy-small/2,small,()=>a.skip('next'),Object.assign({},opts,{disabled:!next}));
     icon(cv,s,'player:zoom','zoom',x+w-148,y+18,48,a.zoom,Object.assign({},opts,{selected:s.videoFill}));
     icon(cv,s,'player:stop','close',x+w-228,y+18,48,a.stop,Object.assign({},opts,{danger:true}));
+    if(full)button(cv,s,'player:comments','Комментарии',m.w-264,m.h-172,216,a.openComments,{h:52,size:23,targetDX:dx,targetDY:dy});
     const ty=y+h-(full ? 20 : 10);
     cv.text(clock(shownTime(s)),bar.x,ty,20,C.text,TEXT);
     if(s.videoVisible && live && Number.isInteger(s.player.sourceHeight) && s.player.sourceHeight>0 && s.player.sourceHeight<=8192)
@@ -429,6 +432,10 @@ function player(cv, s, a) {
         cv.roundRect(x + 18, y + 18, 268, 46, 14, '#0a0e15e0');
         cv.text('Буферизация…', x + 152, y + 49, 24, C.text, { literal: true, align: 'center' });
     }
+    if(s.comments){
+        require('./comments_view').draw(cv,s,a.comments,{button,block,fit,published,wrap},972,113,606,Math.min(402,Math.max(320,s.pageHeight-118)));
+        overlay(cv,s,a,false);return;
+    }
     const item = s.currentItem || {}, ix = 980;
     // Title up to two lines, channel and status straight below it.
     const titleLines = Math.min(2, block(cv, playerTitle(s,'Загрузка видео…'), ix, 145, 28, 590, C.text, 2, BOLD, 34).length);
@@ -448,7 +455,7 @@ function player(cv, s, a) {
         ['channel','channel','Канал',()=>a.channel(),!Number(item.owner_id)]
     ];
     extras.forEach((row,i)=>{
-        const bx=ix+(i%2)*300,by=s.playError ? 330+Math.floor(i/2)*70 : 300+Math.floor(i/2)*72,bw=290,bh=60,key='player:'+row[0],dis=row[4];
+        const bx=ix+(i%2)*300,by=s.playError ? 330+Math.floor(i/2)*64 : 300+Math.floor(i/2)*72,bw=290,bh=60,key='player:'+row[0],dis=row[4];
         const focused=s.focus===key&&!dis,sel=row[0]==='favorite'&&(s.favorites||{})[s.player.id];
         cv.card(bx,by,bw,bh,14,dis ? G.off : sel ? G.cardHi : G.raised);
         cv.strokeRoundRect(bx,by,bw,bh,14,1,sel ? '#5fb2ff66' : dis ? '#ffffff1c' : C.edge);
@@ -459,6 +466,7 @@ function player(cv, s, a) {
         if(dis) cv.text('нет',bx+bw-18,by+38,20,C.dim,{literal:true,align:'right'});
         if(!dis) target(cv,bx,by,bw,bh,row[3],key,14);
     });
+    button(cv,s,'player:comments','Комментарии',ix,462,590,a.openComments,{h:52,size:23,disabled:!s.player.id});
     overlay(cv,s,a,false);
 }
 function fullscreenPlayer(cv, s, a) {
@@ -653,6 +661,7 @@ function draw(cv, input, a) {
         cv.roundRect(1210, 2, 360, 20, 6, '#513924');
         cv.text('ДЕМО · синтетические данные', 1390, 17, 15, C.amber, { literal: true, align: 'center' });
     }
+    require('./volume').draw(cv,s.volume,full);
     return cv;
 }
 

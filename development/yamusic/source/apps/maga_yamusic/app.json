@@ -1,0 +1,111 @@
+{
+  "id": "maga_yamusic",
+  "title": "ЯDrive",
+  "description": "Неофициальный клиент Яндекс Музыки: Моя волна, поиск, библиотека, плейлисты и очередь.",
+  "version": "1.0.0",
+  "license": "GPL-3.0-or-later",
+  "vendor": "maga",
+  "loggingId": "OAYM",
+  "iconGlyph": "Я",
+  "memoryKB": 98304,
+  "screens": [
+    {
+      "name": "VIEW",
+      "kind": "canvas",
+      "title": "ЯDrive",
+      "hmi": false,
+      "fill": true,
+      "pageController": true,
+      "bg": "#0d0d12",
+      "buttons": [
+        [
+          "BTN_FIND",
+          "Поиск"
+        ],
+        [
+          "BTN_PLAY",
+          "Пауза"
+        ],
+        [
+          "BTN_PREV",
+          "Предыдущий"
+        ],
+        [
+          "BTN_NEXT",
+          "Следующий"
+        ],
+        [
+          "BTN_HOME",
+          "Главная"
+        ]
+      ],
+      "embedDepth": 16
+    }
+  ],
+  "settings": [],
+  "signals": {
+    "de.bmw.infotainment.controlelements.FrontCCU": {
+      "statusRotaryEncoderState": "rs",
+      "_optional": "Шайба iDrive на переднем плане при отсутствии controller gate"
+    },
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "statusCarSpeed2": "rs"
+    },
+    "org.genivi.am.commandinterface.CommandControl": {
+      "_instances": "1",
+      "_methods": [
+        "getListMainSinks"
+      ],
+      "_broadcasts": [
+        "volumeChanged",
+        "sinkMuteStateChanged"
+      ],
+      "_optional": "Штатная индикация громкости: доступна только с подтверждённым sink и событиями прошивки"
+    },
+    "de.bmw.infotainment.controlelements.SteeringWheelPushButton": {
+      "statusSearchSwitch1": "s",
+      "statusRotarySteps": "s",
+      "statusRotaryPress": "s",
+      "_optional": "Кнопки переключения и выбор треков правым колёсиком через HUD"
+    },
+    "de.bmw.infotainment.controlelements.CenterStack": {
+      "statusPushButtonSkip": "s",
+      "_optional": "Переключение треков кнопками панели и руля через CenterStack"
+    }
+  },
+  "startWidget": {
+    "name": "ЯDrive — сейчас играет",
+    "layout": "LT_Table_OnlineApps_DriveRecorderWidget",
+    "image": "BackgroundImage1",
+    "cells": {
+      "Title": [
+        "ЯDrive",
+        "Text"
+      ],
+      "ErrorInfo": [
+        false,
+        "Bool"
+      ],
+      "background": [
+        true,
+        "Bool"
+      ],
+      "ProgressbarVisible": [
+        false,
+        "Bool"
+      ],
+      "TextRecordings": [
+        "",
+        "Text"
+      ]
+    },
+    "size": [
+      384,
+      256
+    ],
+    "safe": [
+      0.09,
+      0.17
+    ]
+  }
+}

@@ -705,7 +705,13 @@ class AnnexB:
         self.new_idr, self.sps_seen, self.pps_seen = True, False, False
 
     def convert(self, data):
-        out, i, ls = bytearray(), 0, self.ls
+        out = bytearray()
+        self.append_sample(out, data)
+        return bytes(out)
+
+    def append_sample(self, out, data):
+        start, i, ls = len(out), 0, self.ls
+        data = memoryview(data)
         while i + ls <= len(data):
             n = int.from_bytes(data[i:i + ls], 'big')
             nal = data[i + ls:i + ls + n]
@@ -723,18 +729,19 @@ class AnnexB:
             if not self.new_idr and t == 5 and len(nal) > 1 and nal[1] & 0x80:
                 self.new_idr = True
             if self.new_idr and t == 5 and not self.sps_seen and not self.pps_seen:
-                out += self.sps + self.pps
+                out += self.sps
+                out += self.pps
                 self.new_idr = False
             elif self.new_idr and t == 5 and self.sps_seen and not self.pps_seen:
                 out += self.pps
-            out += (b'\0\0\0\1' if not out or t in (7, 8) else b'\0\0\1') + nal
+            out += b'\0\0\0\1' if len(out) == start or t in (7, 8) else b'\0\0\1'
+            out += nal
             if not self.new_idr and t == 1:
                 self.new_idr, self.sps_seen, self.pps_seen = True, False, False
-        return bytes(out)
 
 
-def read_box(f):
-    """(type, whole box bytes) from a stream, None at a clean EOF."""
+def _read_box_parts(f):
+    """(type, header, body) from a stream, None at a clean EOF."""
     h = f.read(8)
     if not h:
         return None
@@ -753,7 +760,24 @@ def read_box(f):
         body = f.read(size - len(h))
         if len(body) != size - len(h):
             raise ValueError('video: truncated')
-    return t, h + body
+    return t, h, body
+
+
+def read_box(f):
+    """Read one complete MP4 box, including its original header."""
+    parts = _read_box_parts(f)
+    if parts is not None:
+        kind, header, body = parts
+        return kind, header + body
+
+
+def write_all(fd, data):
+    remaining = memoryview(data)
+    while remaining:
+        written = os.write(fd, remaining)
+        if not written:
+            raise OSError('video: short write')
+        remaining = remaining[written:]
 
 
 def demux_video(f, d, duration_s, on_progress, check_space=None, origin_ms=0):
@@ -762,9 +786,11 @@ def demux_video(f, d, duration_s, on_progress, check_space=None, origin_ms=0):
     ifd = os.open(os.path.join(d, 'index.bin'), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
     at, conv, tk, base, pos, count, max_ms, dts, moof = 0, None, None, None, 0, 0, 0, 0, None
     try:
-        while (bx := read_box(f)) is not None:
-            t, b = bx
+        while (bx := _read_box_parts(f)) is not None:
+            t, header, body = bx
+            size = len(header) + len(body)
             if t == b'moov':
+                b = header + body
                 tk = trak_info(b)
                 if tk['samples']:
                     raise ValueError('video: not fragmented')
@@ -779,45 +805,48 @@ def demux_video(f, d, duration_s, on_progress, check_space=None, origin_ms=0):
             elif t == b'moof':
                 if conv is None:
                     raise ValueError('video: moof before moov')
-                moof = (at, b)
+                moof = (at, header + body)
             elif t == b'mdat' and moof:
                 m_at, mb = moof
                 samples, dts = parse_moof(mb, dts, tk['trex'])
                 if not samples:
                     moof = None
-                    at += len(b)
+                    at += size
                     continue
-                data_at = at + (16 if struct.unpack_from('>I', b)[0] == 1 else 8)
-                payload = memoryview(b)[data_at - at:]
+                data_at = at + len(header)
+                payload = memoryview(body)
                 if base is None:
                     base = min(s[2] + s[3] for s in samples)
                     dur = (samples[1][2] - samples[0][2]) if len(samples) > 1 else (tk['trex'][0] or 1)
                     fps = Fraction(tk['ts'], dur).limit_denominator(1001)
                     os.write(ifd, HDR.pack(b'MGYI', 1, w, h, fps.numerator, fps.denominator, 0))
-                vbuf, ibuf = [], []
+                vbuf, ibuf = bytearray(), bytearray()
                 for off, sz, sdts, cto, sf in samples:
                     o = m_at + off - data_at
                     if o < 0 or o + sz > len(payload):
                         raise ValueError('video: sample outside mdat')
-                    au = conv.convert(payload[o:o + sz])
+                    start = len(vbuf)
+                    conv.append_sample(vbuf, payload[o:o + sz])
+                    length = len(vbuf) - start
                     key = is_key(sf)
                     if count == 0 and not key:
                         raise ValueError('video: first sample is not a keyframe')
                     ms = origin_ms + max(0, round((sdts + cto - base) * 1000 / tk['ts']))
                     max_ms = max(max_ms, ms)
-                    vbuf.append(au)
-                    ibuf.append(REC.pack(ms, pos, len(au), key))
-                    pos += len(au)
+                    ibuf.extend(REC.pack(ms, pos, length, key))
+                    pos += length
                     count += 1
                 # order matters to the reader: bytes, then their records, then the count
                 if check_space:
-                    check_space(sum(map(len, vbuf)) + sum(map(len, ibuf)))
-                os.write(vfd, b''.join(vbuf))
-                os.write(ifd, b''.join(ibuf))
+                    check_space(len(vbuf) + len(ibuf))
+                write_all(vfd, vbuf)
+                write_all(ifd, ibuf)
                 os.pwrite(ifd, struct.pack('<I', count), 16)
                 moof = None
+                del payload, vbuf, ibuf
                 on_progress(max_ms, count, pos)
-            at += len(b)
+            at += size
+            del bx, body
     finally:
         os.close(vfd)
         os.close(ifd)

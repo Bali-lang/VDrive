@@ -1,0 +1,135 @@
+Я.Музыка MGU 0.2.0 — журнал реализации, 2026-11-24
+
+Реализация GPT интегрирована главным агентом; финальный отчёт — dist/validation.json.
+Исходный журнал MGU не получен. Причина ошибки target197945 / actual56 не доказана.
+Проверка записи в проект: временный файл создан, прочитан и удалён в начале работы.
+Глобальная конфигурация и другие приложения не изменялись; агентов/ask-gpt/Telegram не вызывал.
+dist/validation и delivery/receipt скрипты не редактировались.
+
+РЕАЛИЗОВАНО
+MP3 frame seek: MPEG1/2/2.5 LayerIII, rates/CRC, ID3/Xing/Info/VBRI;
+резервуар заполняют тихие кадры с пустыми гранулами, новый Xing описывает фрагмент.
+Производственный prepare использует mmap, компактный индекс и потоковую запись.
+Исходная длительность/старые LAME gapless поля не копируются.
+Свежие getter PLAY + два продвигающихся native clock подтверждают запуск.
+Старые события, постоянные56мс, неподходящий total и ACK не подтверждают seek.
+Logical offset применяется к UI/концу трека; Волне передаётся listening wall-time,
+а не перемотанные минуты. Последний seek, pause/resume, генерации и очередь сохранены.
+Отмена проверяется перед connect/playFile/sweep и отправкой STOP в handoff.
+Audio.release ownership guard сохранён. Старый setTime из Player не вызывается.
+Ошибка/загрузка не выдаёт запрошенную позицию за подтверждённый decoder clock.
+
+Дизайн: цвет по обложке, обложка330px, типографика/иконки, волна/индикаторы,
+переходы. Анимации только visible+playing+nativeGPU, <=12fps; в CPU fallback выключены.
+Modal очищает underlying Recorder targets; BACK штатный, safe-left110 сохранён.
+Качество: nq либо lossless source tier с mp3/raw; MP3 никогда не маркируется lossless.
+Подпись включает выбранный tier; UI показывает измеренный bitrate и fallback.
+Настройка применяется к следующим выборам; активный источник закреплён через seek/resume.
+Трек-меню: play-next, add-end, track/artist Wave, like/dislike — подключены к сервису/API.
+Volume: подписка CommandControl с проверкой схемы UInt16 sinkID/Int16 volume,
+однократный getListMainSinks, только известные main sinks (включая физический1).
+Playback sink1024 не предполагается физическим volume sink. Без процентов/dB/route/polling.
+Native RHMI widget: startWidget/BackgroundImage1, PNG Canvas small/big, безопасные поля,
+обложка/название/исполнитель/state, event-driven hidden-view updates, native openEntry tap.
+Исправлен kit builder: rhmiDataStartWidget теперь включён в npm source payload Store.
+SteeringWheelPushButton: optional statusSearchSwitch1, numeric/descriptor enum aliases,
+one skip on release, hold duplicates filtered, state/visibility ownership, shutdown.
+UI-to-command and hidden-playing/hidden-paused behavior verified on both Node versions.
+Cover scheduler: <=4 запросов, продолжение после ответов, retry45s до3 ошибок,
+при скрытом VIEW без активного widget новых запросов нет. JPEG decoder сериализован.
+Буфер/512МиБ reserve проверяются и при записи фрагмента; старые fragments удаляются.
+
+ПРОВЕРЕНО
+11 JS-наборов прошли на Node8.17.0 и Node22.23.4:
+test_account, test_audio, test_bridge, test_cover, test_handoff, test_player,
+test_position, test_ui, test_volume, test_widget, test_wheel.
+14 Python tests: unittest discover -s tests -p 'test_*.py' — OK.
+Реальные host MP3: пять CBR/VBR/MPEG/rate вариантов, низкий bitrate, ID3/VBRI,
+CRC с ffmpeg crccheck+explode, PCM equality; два215s CBR/VBR на target197945,
+PCM correlation после1s фрагмента с измеренной нормальной decoder delay <50ms.
+Изолированная настоящая сборка kit: версия0.2.0, optional volume manifest,
+140px icon, widget.js/volume.js и rhmiDataStartWidget есть в npm tar.
+Node8 syntax всех service/app JS и py_compile service/build scripts — OK.
+13 синтетических PNG с подписью: dist/preview-020; UI воспроизводится через
+реальный Recorder.words(), quad строго4 точки, geometry targets проверена.
+Производственный prepare на61,931,520-byte MP3: peak RSS74,240KiB в этой среде;
+независимый замер родителя72MiB. Это не замер суммарного cgroup реальной MGU.
+
+НЕ ПРОВЕРЕНО / ПЕРЕДАЧА РОДИТЕЛЮ
+Полный аккаунт, Plus и персональные API/полный MP3 на живом аккаунте недоступны.
+MGU: фактическое воспроизведение фрагментов/его часы/Xing, sound continuity,
+volume broadcasts/units customer scale, widget cropping/templates, реальный wheel signal,
+handoff с живыми RideTube/VK, touch/rotary/сон и cgroup нагрузка не проверены.
+Frame seek не sample-accurate/gapless; encoder/decoder startup delay оговорена.
+Не поддерживаются free-format/LayerI/II, меняющийся формат MP3, FLAC/encraw.
+Вход/звук/обложки/виджет/руль и приборка на машине владельца не проверены.
+
+ФИНАЛЬНАЯ ИНТЕГРАЦИЯ ГЛАВНОГО АГЕНТА
+Добавлены service/metadata_tags.py и media_metadata.py из второго исследования GPT.
+Проверенные по ID данные /tracks -> UTF16 ID3v2.3 TIT2/TPE1/TALB/TLEN/APIC.
+Теги временного cache MP3 явно пересоздаются из ответа API; MPEG bytes неизменны.
+При недоступных метаданных/обложке валидное аудио остаётся воспроизводимым.
+Seek сохраняет только нужные метаданные и TLEN длительности своего фрагмента.
+Bridge.cancel/timeout ждут child close до отказа promise и очистки файлов.
+Руль: поколение при press/release + повторная проверка native connection и PLAY.
+Paused/чужой канал не должен отбирать next/previous у радио.
+Дополнительные проверки: 5 реальных media/tag integration tests, wheel ownership
+и отсутствие процесса worker в момент получения ошибки отмены.
+Приборка: первичный источник Media Probe (commit511c5e0, испытание2026-11-13)
+сообщает, что ID3+APIC через source1046 показаны на их MGU. Для машины владельца
+пока подтверждён только реализованный путь, а не фактическое отображение.
+
+ИСТОЧНИКИ
+Официальные Yandex player-functions, my-wave-and-recommendation, inclusion Android.
+MarshalX/yandex-music-api revision9ca132e5c18a72aab779c1fc68c169380a9357d0:
+_client/tracks.py, rotor_sessions.py, likes.py, utils/sign_request.py, FileDownloadInfo.
+RideTube d59e4c3: Audio descriptors/resolution и CommandControl volume integration.
+GENIVI/COVESA am_mainVolume_t: https://genivi.github.io/AudioManager/namespaceam.html
+Widget: idrive7-apps commit683a4a4bd2cb333b4c5d1a8484f34ba24c0dcaad, edrive/kit.
+Observed quality notes: fgsfds1/yt-dlp-yandex-music-plugin/research/api-notes.md.
+Точные URL/лицензии: UPSTREAM.json и THIRD_PARTY_LICENSES.
+
+ИЗМЕНЕНЫ
+apps/maga_yamusic/app.json
+apps/maga_yamusic/icon.png
+apps/maga_yamusic/icon.svg
+apps/maga_yamusic/main.js
+apps/maga_yamusic/view.js
+service/audio.js
+service/audio_position.js
+service/backend.py
+service/check.sh
+service/component.json
+service/daemon.js
+service/handoff.js
+service/player.js
+service/provider.py
+kit/tools/build.py
+tests/test_audio.js
+tests/test_bridge.js
+tests/test_package.js
+tests/test_player.js
+tests/test_provider.py
+tests/test_ui.js
+tools/build.py
+tools/build_icon.js
+tools/preview.js
+docs/INSTALL.txt
+docs/protocol.json
+README.md
+UPSTREAM.json
+
+ДОБАВЛЕНЫ
+apps/maga_yamusic/volume.js
+apps/maga_yamusic/wheel.js
+apps/maga_yamusic/widget.js
+docs/VALIDATION-0.2.0.txt
+service/mp3.py
+tests/test_cover.js
+tests/test_handoff.js
+tests/test_mp3.py
+tests/test_native_package.py
+tests/test_position.js
+tests/test_volume.js
+tests/test_wheel.js
+tests/test_widget.js

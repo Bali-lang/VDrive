@@ -53,9 +53,9 @@ def live_info(item):
                 title=item.get('title') or 'Прямой эфир VK', hls_manifest=manifest)
 
 
-def _read_resource(web, url, limit):
+def _read_resource(web, url, limit, timeout=10):
     headers = {'Referer':'https://vkvideo.ru/'}
-    with web.open(url, headers=headers, timeout=10) as response:
+    with web.open(url, headers=headers, timeout=timeout) as response:
         base = response.geturl()
         if urllib.parse.urlsplit(url).scheme == 'https' and urllib.parse.urlsplit(base).scheme != 'https':
             raise LiveError('Небезопасное перенаправление эфира')
@@ -64,7 +64,7 @@ def _read_resource(web, url, limit):
         if expected is not None and expected > limit:
             raise LiveError('Слишком большой ответ сервера эфира')
         data = bytearray()
-        deadline = time.monotonic() + 20
+        deadline = time.monotonic() + 2 * timeout
         while len(data) <= limit:
             block = response.read1(min(65536, limit + 1 - len(data)))
             if not block:
@@ -94,8 +94,9 @@ def read_resource(web, url, limit):
             time.sleep(attempt)
 
 
-def playlist(web, url):
-    data, base = read_resource(web, url, PLAYLIST_LIMIT)
+def playlist(web, url, probe=False):
+    data, base = (_read_resource(web, url, PLAYLIST_LIMIT, timeout=2) if probe
+                  else read_resource(web, url, PLAYLIST_LIMIT))
     lines = [line.strip() for line in data.decode('utf-8-sig').splitlines() if line.strip()]
     if not lines or lines[0] != '#EXTM3U':
         raise LiveError('VK вернул неверный список HLS')
@@ -106,7 +107,7 @@ def attributes(line):
     return {key:value.strip('"') for key,value in ATTR.findall(line.partition(':')[2])}
 
 
-def variants(lines, base, height):
+def renditions(lines, base, height):
     groups = {}
     for line in lines:
         if line.startswith('#EXT-X-MEDIA:'):
@@ -127,8 +128,12 @@ def variants(lines, base, height):
         if attrs.get('AUDIO') and not any(not item.get('URI') for item in groups.get(attrs['AUDIO'], [])):
             continue
         if idx + 1 < len(lines) and not lines[idx+1].startswith('#'):
-            choices.append((int(resolution[1]), int(attrs.get('BANDWIDTH','0')), urllib.parse.urljoin(base,lines[idx+1])))
-    return [entry[2] for entry in sorted(choices, reverse=True)]
+            choices.append((int(resolution[1]), int(attrs['BANDWIDTH']) if attrs.get('BANDWIDTH','').isdigit() else 0, urllib.parse.urljoin(base,lines[idx+1])))
+    return sorted(choices, reverse=True)
+
+
+def variants(lines, base, height):
+    return [entry[2] for entry in renditions(lines, base, height)]
 
 
 def segment_window(lines, base):
@@ -222,19 +227,57 @@ def stream_master(web, master, height, output, position):
     lines, base = playlist(web, master)
     if not any(line.startswith('#EXT-X-STREAM-INF:') for line in lines):
         return stream_media(web, master, lines, base, output, position)
-    streams = variants(lines, base, height)
-    if not streams:
+    adaptive = height == 'auto'
+    levels = renditions(lines, base, 720 if adaptive else height)
+    if adaptive:
+        levels.reverse()
+    candidates = levels
+    if adaptive and position['emitted']:
+        # A refreshed signature must resume the same rendition mid-window.
+        candidates = [row for row in levels if row[:2] == position.get('level')]
+
+    if not candidates:
         raise LiveError('Нет совместного эфира H.264/AAC выбранного качества')
-    for media in streams:
+    ladder = [row for row in levels if row[1] > 0] if adaptive else []
+    for level in candidates:
+        media = level[2]
         try:
             lines, base = playlist(web, media)
-            return stream_media(web, media, lines, base, output, position)
+            position['level'] = level[:2]
+            choices = ladder if len(ladder) > 1 and level in ladder else None
+            return stream_media(web, media, lines, base, output, position, choices)
         except LiveError:
-            if position['emitted'] or media == streams[-1]:
+            if position['emitted'] or level == candidates[-1]:
                 raise
 
 
-def stream_media(web, media, lines, base, output, position):
+def aligned_segment(web, media, seq, duration, output):
+    try:
+        lines, base = playlist(web, media, probe=True)
+        start, _, entries, _ = segment_window(lines, base)
+        if not start <= seq < start + len(entries):
+            return None
+        url, seconds, gap = entries[seq-start]
+        if gap or abs(seconds-duration) > .1:
+            return None
+        started = time.monotonic()
+        data, _ = _read_resource(web, url, SEGMENT_LIMIT, timeout=2)
+        elapsed = time.monotonic() - started
+        check_codecs(data)
+        if output.aligned(data):
+            return lines, base, data, elapsed
+    except (LiveError, OSError, http.client.HTTPException, ValueError):
+        pass
+    return None
+
+
+def stream_media(web, media, lines, base, output, position, ladder=None):
+    prefetched = None
+    if ladder:
+        from adaptive_video import BandwidthChoice
+        current = next(i for i, row in enumerate(ladder) if row[2] == media)
+        choice = BandwidthChoice([{'stream': {'bandwidth': row[1]}} for row in ladder])
+        desired = current
     next_seq = position['next']
     last_progress = time.monotonic()
     while True:
@@ -251,12 +294,31 @@ def stream_media(web, media, lines, base, output, position):
                     if delay >= max(3 * target,getattr(output,'history_seconds',0)):
                         break
         next_seq = max(next_seq,start)
+        switched = False
         progressed = False
         for seq in range(next_seq,start+len(entries)):
             url, duration, gap = entries[seq-start]
             if not gap:
+                if ladder and desired != current and output.count == 0 and prefetched is None:
+                    candidate = aligned_segment(web, ladder[desired][2], seq, duration, output)
+                    if candidate:
+                        lines, base, data, elapsed = candidate
+                        prefetched = (data, elapsed)
+                        del candidate
+                        current = desired
+                        position['level'] = ladder[current][:2]
+                        media = ladder[current][2]
+                        switched = True
+                        break
+                    desired = current
                 try:
-                    data, _ = read_resource(web,url,SEGMENT_LIMIT)
+                    if prefetched is None:
+                        started = time.monotonic()
+                        data, _ = read_resource(web,url,SEGMENT_LIMIT)
+                        elapsed = time.monotonic() - started
+                    else:
+                        data, elapsed = prefetched
+                        prefetched = None
                 except urllib.error.HTTPError as e:
                     if e.code in (404,410,500,502,503,504) and not ended:
                         break
@@ -268,10 +330,16 @@ def stream_media(web, media, lines, base, output, position):
                 else:
                     output.write(data)
                     output.flush()
+                if ladder:
+                    desired = choice.choose(current, len(data), elapsed, desired)
+                    if desired < current and output.clock - output.start >= 8:
+                        output.seal()
                 last_progress = time.monotonic()
             next_seq = seq+1
             position['next'] = next_seq
             progressed = True
+        if switched:
+            continue
         if ended and next_seq >= start+len(entries):
             return
         if time.monotonic()-last_progress > max(30,4*target):
@@ -286,9 +354,10 @@ def main():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from backend import Provider
     args = sys.argv[1:]
-    if not (3 <= len(args) <= 6 and re.fullmatch(r'-?\d+_\d+', args[1]) and args[2] in ('360', '480', '720')):
+    if not (3 <= len(args) <= 6 and re.fullmatch(r'-?\d+_\d+', args[1]) and args[2] in ('360', '480', '720', 'auto')):
         raise LiveError('Некорректные параметры эфира')
     config, video_id, height = args[:3]
+    height = height if height == 'auto' else int(height)
     folder, marker, cursor = (args[3:] + [None, None, None])[:3]
     if (marker is not None and not re.fullmatch(r'VK-Ride-[a-f0-9]{32}', marker)) or (
             cursor is not None and cursor != '--playback-cursor'):
@@ -312,10 +381,10 @@ def main():
             windows.marker = marker
         if cursor is not None:
             windows.playback_cursor = windows.folder / 'playback-window'
-        fetch_live(provider.web,manifest(),int(height),windows,renew=manifest)
+        fetch_live(provider.web,manifest(),height,windows,renew=manifest)
         windows.finish()
     else:
-        fetch_live(provider.web,manifest(),int(height),sys.stdout.buffer,renew=manifest)
+        fetch_live(provider.web,manifest(),720 if height == 'auto' else height,sys.stdout.buffer,renew=manifest)
 
 
 if __name__ == '__main__':

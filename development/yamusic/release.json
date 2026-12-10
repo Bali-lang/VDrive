@@ -1,0 +1,86 @@
+{
+  "version": "1.0.0",
+  "tag": "yamusic-v1.0.0",
+  "components": [
+    {
+      "id": "maga_yamusic",
+      "kind": "app",
+      "version": "1.0.0",
+      "title": "ЯDrive",
+      "description": "Яндекс Музыка для BMW MGU / iDrive 7",
+      "requires": {
+        "maga-yamusic-d": "1.0.0",
+        "mgu-render": "0.6.11",
+        "mgu-inputgate": "1.0.0"
+      },
+      "uninstallable": true,
+      "mguHmi": [
+        "ID7"
+      ],
+      "artifact": {
+        "name": "maga_yamusic@1.0.0.tgz",
+        "size": 2598480,
+        "sha256": "100ba50c7f82181d3ac027cf0437bf0b58df854e00bdf87d8f23497be5cf041c",
+        "url": "maga_yamusic@1.0.0.tgz"
+      },
+      "icon": "maga_yamusic-04afa95e1c16.png",
+      "iconSha256": "04afa95e1c16bc4b07f7a53e41752ff1cdcb715a95269afd074ada8f4452e79c"
+    },
+    {
+      "id": "maga-yamusic-d",
+      "kind": "tool",
+      "version": "1.0.0",
+      "title": "ЯDrive service",
+      "description": "Яндекс Музыка для BMW MGU / iDrive 7",
+      "requires": {
+        "mgu-deploy": "0.7.0",
+        "mgu-python": "1.0.2",
+        "mgu-render": "0.6.11"
+      },
+      "uninstallable": true,
+      "mguHmi": [
+        "ID7"
+      ],
+      "artifact": {
+        "name": "maga-yamusic-d@1.0.0.tgz",
+        "size": 8917962,
+        "sha256": "53851deb304e6fe99e51f1e0757c1427207b5816777c7420c544b68102ba0b3e",
+        "url": "maga-yamusic-d@1.0.0.tgz"
+      }
+    }
+  ],
+  "assets": {
+    "LICENSE": {
+      "size": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    "THIRD_PARTY_LICENSES": {
+      "size": 11768,
+      "sha256": "4dcc2c75a6956609dc43e3c6f6eaee1325c5116381e8447626b23969240dfc66"
+    },
+    "maga-yamusic-d@1.0.0.tgz": {
+      "size": 8917962,
+      "sha256": "53851deb304e6fe99e51f1e0757c1427207b5816777c7420c544b68102ba0b3e"
+    },
+    "maga_yamusic-04afa95e1c16.png": {
+      "size": 1080,
+      "sha256": "04afa95e1c16bc4b07f7a53e41752ff1cdcb715a95269afd074ada8f4452e79c"
+    },
+    "maga_yamusic@1.0.0.tgz": {
+      "size": 2598480,
+      "sha256": "100ba50c7f82181d3ac027cf0437bf0b58df854e00bdf87d8f23497be5cf041c"
+    },
+    "yamusic-mgu-1.0.0-corresponding-source.tgz": {
+      "size": 8306935,
+      "sha256": "16a7eeeab97e185e84d598d2019d3ce019f66c4a1f58a3f05fedad3f57b8aa19"
+    },
+    "yamusic-mgu-usb-1.0.0.zip": {
+      "size": 11525207,
+      "sha256": "8eaca6ce392eb38e013a8bc8d8a80e197eb1206658056e189f6d1523de7ab776"
+    },
+    "SHA256SUMS": {
+      "size": 638,
+      "sha256": "eb19500bd021639826899cdcf7002e65a12ddacd7b0c5608a9dd1ee74537cfce"
+    }
+  }
+}

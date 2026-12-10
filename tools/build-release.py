@@ -126,7 +126,7 @@ def build():
         + cfg['releaseNote'] + '\n'
         'После обновления включите Автоплей, если нужен автоматический следующий ролик.\n\n'
         'Исходники, лицензии и правовые уведомления приложены к выпуску.\n'
-        'Пакеты приложения и службы совпадают с ранее проверенной версией.\n')
+        'Пакеты приложения и службы сверены с исходниками этого выпуска; аппаратная проверка не заявляется.\n')
     (out / 'release-notes.txt').write_text(notes)
     (out / 'catalog.base.json').write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + '\n')
     checksums = ''.join(sha(p.read_bytes()) + '  ' + p.name + '\n' for p in sorted(assets))

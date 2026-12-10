@@ -24,7 +24,7 @@ const MEDIA_FILES = ['audio.m4a', 'index.bin', 'video.h264'];
 const VIDEO_DIR_MODE = 0o711;
 // thumb.rgba length -> [w, h]: 160x90 in caches from older proxies, 320x180 since 0.1.6
 const THUMB_SIZES = { 57600: [160, 90], 230400: [320, 180] };
-const VERSION = '1.1.1';   // component.json's (test_ytd.js checks): sent with a log report
+const VERSION = '1.2.0';   // component.json's (test_ytd.js checks): sent with a log report
 // the day this build was released (UTC), bumped with VERSION at each release (tools/release.py refuses one in the
 // future). A head unit clock before it is provably wrong: only then does TLS skip the certificate dates (certTime)
 const BUILT = '2026-11-26';
@@ -1188,6 +1188,7 @@ Audio.prototype.init = async function () {
     }
     this.cc = cc;
     this.mp = mp;
+    if(this.opts.mgaAudio){this.opts.mgaAudio.wrap(cc);this.opts.mgaAudio.wrap(mp);}
     if (h.routes) {
         try {
             await cc.subscribe({name:'listOfMainConnections',onReceive:safe(v=>{
@@ -1348,10 +1349,13 @@ Audio.prototype.waitSeekRoute = async function(current){
     throw refused('BMW не подтвердила открытие звука после перемотки',false);
 };
 Audio.prototype.play = function (file, current = () => true) {
-    const closing=this.releasing;
-    const p = closing ? closing.then(()=>current() ? this.playNow(file,current) : undefined) : this.playNow(file,current);
-    this.pending = p.catch(() => {});
-    return p;
+    const run=allowed=>{
+        const closing=this.releasing;
+        const p=closing?closing.then(()=>allowed()?this.playNow(file,allowed):undefined):this.playNow(file,allowed);
+        this.pending=p.catch(()=>{});return p;
+    };
+    const channel=this.opts.mgaAudio;
+    return channel?channel.open({file,current,connect:true,confirm:allowed=>channel.confirmAudio(this,allowed)},run):run(current);
 };
 Audio.prototype.playNow = async function (file, current = () => true) {
     const seekStartup=this.seekStartup;
@@ -1535,11 +1539,12 @@ Audio.prototype.playNow = async function (file, current = () => true) {
     if (this.opts.selectNativeFile) file = this.opts.selectNativeFile(file);
     this.requestedMarker=this.markerForFile(file);
     file=require('./audio_lease').pin(this.opts,file);
-    this.fileRequested = true; this.requestedFile=file;this.activeFile = null;
-    delete grant.seekReservation;
+    this.requestedFile=file;this.activeFile = null;
     const opened = require('./audio_identity').fileStamp(file);
     this.requestedStamp=opened;
     if(!await this.beforePlayFile(current))throw Object.assign(new Error('Запуск отменён'),{unownedRoute:true});
+    this.fileRequested = true;
+    delete grant.seekReservation;
     const p = await this.mp.callMethod('playFile', { path: file, languageCode: 7695972 }, 5000);
     this.opts.log('playFile ' + JSON.stringify(p));
     if (!p || p.EntError !== 'OK') {
@@ -1554,7 +1559,13 @@ Audio.prototype.playNow = async function (file, current = () => true) {
         () => current() && this.activeFile === file);
 };
 // playFile again on the live connection: after a STOP the player needs the file, not PLAY
-Audio.prototype.replay = function (file, verifyWindow, current) {
+Audio.prototype.replay = function(file,verifyWindow,current){
+    const channel=this.opts.mgaAudio;
+    if(!channel)return this.replayNow(file,verifyWindow,current);
+    return channel.open({file,current:current||(()=>true),connect:false,confirm:allowed=>channel.confirmAudio(this,allowed)},
+        allowed=>this.replayNow(file,verifyWindow,allowed));
+};
+Audio.prototype.replayNow = function (file, verifyWindow, current) {
     const send=async()=>{
         if(current && !current())return;
         if(this.grant && (this.grant.revoked || this.opts.nativeGrant!==this.grant))
@@ -1662,7 +1673,7 @@ Audio.prototype.releaseRoute = async function () {
         const held={id,file,mp:this.mp,cc:this.cc,grant:this.grant,opened:this.activeFile?this.opened:this.requestedStamp,
             cacheDir:this.opts.cacheDir,metadataLease:this.metadataLease,marker:this.activeFile ? this.activeMarker : this.requestedMarker};
         if(this.requestedFile && this.requestedFile!==file)held.candidate=Object.assign({},held,{file:this.requestedFile,opened:this.requestedStamp,marker:this.requestedMarker});
-        held.unusedGrant=!file && this.fileRequested===false;
+        held.unusedGrant=!this.activeFile && this.fileRequested===false;
         if(held.unusedGrant && this.grant && this.grant.seekReservation)held.seekReservation=this.grant.seekReservation;
         held.rejected=!this.activeFile && this.openRejected;
         held.played=!!(this.grant && this.grant.lastPlayingFile===file);
@@ -1839,6 +1850,7 @@ function Daemon(o) {
     this.lastTickAt = 0;
     this.thumbQ = [Promise.resolve(), Promise.resolve(), Promise.resolve()];
     this.thumbN = 0;
+    this.pendingThumbs = new Map();
     this.timers = [];
     this.ready = new Promise((r) => { this.readyResolve = r; }); // leftover check done
     this.audioStartupError = null;
@@ -2658,14 +2670,23 @@ Daemon.prototype.thumb = async function (id) {
     let data = read(path.join(this.opts.cacheDir, id, 'thumb.rgba')) || read(tf);
     if (!data) {
         // at most 3 helpers at once: each is a Node 22 process, and a page asks for 20 thumbs
-        const i = this.thumbN++ % this.thumbQ.length;
-        const p = this.thumbQ[i].then(() => this.thumbFetch(id));
-        this.thumbQ[i] = p.catch(() => {});
+        let p = this.pendingThumbs.get(id);
+        if (!p) {
+            const i = this.thumbN++ % this.thumbQ.length;
+            p = this.thumbQ[i].then(async () => {
+                const image = await this.thumbFetch(id);
+                try { mkdirp(tdir); fs.chmodSync(tdir, 0o700); fs.writeFileSync(tf, image, { mode: 0o600 }); this.pruneThumbs(tdir); }
+                catch (e) { this.log('thumb cache: ' + e.message); }
+                return image;
+            });
+            this.pendingThumbs.set(id, p);
+            const release = () => { this.pendingThumbs.delete(id); };
+            this.thumbQ[i] = p.then(release, release);
+        }
         try { data = await p; } catch (e) {
             this.log('thumb ' + id + ': ' + e.message);
             return undefined; // no thumb: the app keeps its placeholder
         }
-        try { mkdirp(tdir); fs.chmodSync(tdir, 0o700); fs.writeFileSync(tf, data, { mode: 0o600 }); this.pruneThumbs(tdir); } catch (e) { this.log('thumb cache: ' + e.message); }
     }
     const wh = THUMB_SIZES[data.length];
     if (!wh) { this.log('thumb ' + id + ': ' + data.length + ' bytes, not 160x90 or 320x180 RGBA'); return undefined; }
@@ -2742,8 +2763,8 @@ Daemon.prototype.play = async function (id, rect, fill, at, quality, skip, resto
     const choice=userStart && this.opts.idleSession;
     const active=this.cur && this.cur.live && this.live && this.live.session ? this.live.session.audio:this.audio;
     if(choice && choice.askFocus && choice.foreground() && (transfer || active && active.grant && active.activeFile)){
-        const gen=this.gen,b=this.backgroundButtons,view=b.viewEpoch;
-        const current=()=>this.gen===gen && this.opts.idleSession===choice && choice.foreground() && b.viewEpoch===view;
+        const gen=this.gen,epoch=this.audioEpoch,b=this.backgroundButtons,view=b.viewEpoch;
+        const current=()=>this.gen===gen && this.audioEpoch===epoch && this.opts.idleSession===choice && choice.foreground() && b.viewEpoch===view;
         const selection=await choice.askFocus(false);
         if(!current())return;
         if(!['selected','unavailable'].includes(selection)){
@@ -2797,20 +2818,16 @@ Daemon.prototype.play = async function (id, rect, fill, at, quality, skip, resto
     await this.stop(null, transfer);
     if (this.restart !== own) return undefined;   // stopped, or replaced, while the one before stopped
     if (own.fill !== undefined) fill = own.fill;
-    const gen = ++this.gen;
+    const gen = ++this.gen, audioEpoch=this.audioEpoch;
+    const audioCurrent=()=>gen===this.gen && audioEpoch===this.audioEpoch;
     const item = this.live && this.library()[id];
-    if(userStart && this.opts.idleSession)this.opts.idleSession.primary=()=>this.gen===gen && this.cur && this.cur.id===id;
+    if(userStart && this.opts.idleSession)this.opts.idleSession.primary=()=>audioCurrent() && this.cur && this.cur.id===id;
     if(userStart){
-        if(this.userHandoff && (!item || !item.is_live)){
-            try{await this.userHandoff(()=>this.gen===gen);}
-            catch(e){if(this.gen===gen)await this.failPlayback(e.message);return;}
-            if(this.gen!==gen)return;
-        }
-        this.opts.orphanCheck={current:()=>this.gen===gen,candidates:priorFiles};
+        this.opts.orphanCheck={current:()=>audioCurrent(),candidates:priorFiles};
     }
     if (item && item.is_live && !item.upcoming) {
         this.restart = null;
-        this.cur = {id:id, title:item.title, live:true, gen:gen, rect:rect, fill:fill, height:own.height};
+        this.cur = {id:id, title:item.title, live:true, gen:gen, rect:rect, fill:fill, height:own.height, autoQuality:quality==='auto'};
         this.head=null;this.headWait=false;this.fullReady=false;
         this.stoppedAt=null;this.settle=null;
         this.elapsed = this.total = this.pct = 0;
@@ -2869,11 +2886,11 @@ Daemon.prototype.play = async function (id, rect, fill, at, quality, skip, resto
             try {
                 const x = this.extracting;   // its lookup is nearly there: wait for it rather than redo it
                 if (x && x.id === id) await withTimeout(x.done, 8000, 'prefetch').catch(() => undefined);
-                if (gen !== this.gen) return undefined;
+                if (!audioCurrent()) return undefined;
                 headMs = await this.fetchVideo(id, dir, k ? 'retry' : undefined, own.ms);
                 break;
             } catch (e) {
-                if (gen !== this.gen) return undefined;
+                if (!audioCurrent()) return undefined;
                 // the video itself refused (gone, private, members, age): no retry; else the network, maybe back soon
                 if (k >= waits.length || PERMANENT_RE.test(e.message)) {
                     if (!PERMANENT_RE.test(e.message)) this.ytdlpSoon();   // after the retries: maybe a YouTube change
@@ -2884,10 +2901,10 @@ Daemon.prototype.play = async function (id, rect, fill, at, quality, skip, resto
                 this.log('fetch ' + id + ': ' + e.message + ' - again in ' + waits[k] + ' ms');
                 this.emit({ ev: 'retry', id: id, n: k + 1, msg: e.message });
                 await sleep(waits[k]);
-                if (gen !== this.gen) return undefined;
+                if (!audioCurrent()) return undefined;
             }
         }
-        if (gen !== this.gen) return undefined;
+        if (!audioCurrent()) return undefined;
     }
     try { const now = new Date(); fs.utimesSync(dir, now, now); } catch (e) { /* LRU recency only */ }
     this.sendExtras();
@@ -2908,7 +2925,7 @@ Daemon.prototype.play = async function (id, rect, fill, at, quality, skip, resto
         await withTimeout(this.ready, 10000, 'audio service').catch((e) => {
             throw this.audioStartupError ? new Error('audio service: ' + this.audioStartupError) : e;
         });
-        if (gen !== this.gen) return undefined;
+        if (!audioCurrent()) return undefined;
         if (headMs !== null && !this.fullReady) this.head = { ms: headMs, startup:true };
         if (own.paused) { // paused while it started (a paused quality restart): no sound until resume starts it at ms
             if (this.restart === own) this.restart = null;
@@ -2922,10 +2939,10 @@ Daemon.prototype.play = async function (id, rect, fill, at, quality, skip, resto
         if(own.seekLease || own.seekRestart)own.opening=true;
         await this.startAudio(path.join(dir, this.head ? 'audio.head.m4a' : 'audio.m4a'), gen);
     } catch (e) {
-        if (gen !== this.gen) return undefined;
+        if (!audioCurrent()) return undefined;
         return this.failPlayback(e.message);
     }
-    if (gen !== this.gen) return undefined; // stopped while connecting
+    if (!audioCurrent()) return undefined; // stopped while connecting
     if(own.positionDeferred && !own.paused){
         const restore=Object.assign({},own,{positionDeferred:false,positionConfirmed:undefined,
             seekRestart:{current:own.seekRestart.current,previous:own.deferredPrevious}});
@@ -2970,22 +2987,24 @@ Daemon.prototype.enablePlaybackButtons = function (gen) {
     }
 };
 Daemon.prototype.startAudio = async function (file, gen) {
+    const epoch=this.audioEpoch;
+    const alive=()=>gen===this.gen && epoch===this.audioEpoch;
     const seek=this.restart;
     if(seek && seek.seekRestart && !seek.positionConfirmed && this.cur && this.cur.seekRestart===seek)
         return require('./seek_restart').open(this,file,gen,seek);
     const holder=this.backgroundButtons && this.backgroundButtons.transfer;
     if(holder)return this.backgroundButtons.open(holder,this.audio,file,()=>this.gen===gen);
     if(this.audio.backgroundManager)return this.audio.replay(file);
-    const current = () => gen === this.gen;
+    const current = alive;
     if (!current()) return;
     try {
         return await this.audio.play(file, current);
     } catch (e) {
-        if (gen !== this.gen || e.unownedRoute) throw e;
+        if (!alive() || e.unownedRoute) throw e;
         this.log('audio start: ' + e.message + ' - again in ' + this.opts.audioRetryMs + ' ms');
         await this.audio.release();   // (connect may have worked before playFile failed)
         await sleep(this.opts.audioRetryMs);
-        if (gen !== this.gen) throw e;
+        if (!alive()) throw e;
         return this.audio.play(file, current);
     }
 };
@@ -3055,6 +3074,7 @@ Daemon.prototype.waitFull = function (ms) {
 // It keeps writing the video (and the rest of the audio) after that, while we play.
 // how: 'retry' (play's next try: a new extraction, no --info) or 'again' (resumeFetch: playing, into the folder as it is)
 Daemon.prototype.fetchVideo = function (id, dir, how, resumeMs) {
+    const audioEpoch=this.audioEpoch;
     return new Promise((resolve, reject) => {
         const again = how === 'again';
         if (!again) {
@@ -3107,7 +3127,7 @@ Daemon.prototype.fetchVideo = function (id, dir, how, resumeMs) {
         };
         const end = (why) => {
             clearTimeout(graceTimer);
-            if (child === this.fetcher) {
+            if (child === this.fetcher && audioEpoch===this.audioEpoch) {
                 this.fetcher = null;
                 this.preparing = null;
                 if (done && why === 'exit 0') this.fetchedMs = Infinity;
@@ -3496,7 +3516,7 @@ Daemon.prototype.setFill = function (on, rect) {
 // if it was. A restart already under way carries its place and mode over; the last quality asked wins.
 Daemon.prototype.requality = async function (quality) {
     const c = this.cur, h = qualityHeight(quality, readJson(this.opts.leaseFile)), was = this.restart;
-    if (!c || c.stopped || h === (was ? was.height : c.height)) return undefined;
+    if (!c || c.stopped || (h === (was ? was.height : c.height) && (!c.live || c.autoQuality===(quality==='auto')))) return undefined;
     const restore = { ms: was ? was.ms : this.elapsed, paused: was ? was.paused : this.state === 'paused', fill: was ? was.fill : undefined, height: h, restore: true };
     this.restart = restore;
     await this.stop(null);
@@ -3514,7 +3534,7 @@ Daemon.prototype.onTime = function (v) {
     if (!(v.total > 1)) return; // {elapsed:0,total:1} right after playFile
     if (this.tickWaiter) { this.tickWaiter(); return; } // resume(): the restarted file plays, its setTime can follow
     if (this.cur && this.cur.positionIntent && this.cur.positionIntent.verifying)return;
-    if (this.switching || this.headWait) return; // the restart's times, or a paused player
+    if (this.switching || this.headWait || (this.paused && this.cur && this.cur.externalStop && this.cur.externalStop.physicalPause)) return;
     if (this.cur && !this.cur.live && !this.head) {
         this.cur.endClock=v.elapsed>=v.total-4000 && v.elapsed<=v.total ?
             {elapsed:v.elapsed,total:v.total,at:Date.now(),file:this.audio.activeFile,grant:this.audio.grant,
@@ -3592,6 +3612,17 @@ Daemon.prototype.onPlayerState = function (v, verified, fromNativeList) {
     }
     if (this.cur && this.cur.live && this.live) return this.live.state(v);
     if (!this.ticking) return;
+    if(this.cur){
+        this.cur.nativePlayerState=v;
+        if(v==='PLAYER_STATE_PAUSE' && this.state==='playing' && !this.paused && this.audio.activeFile &&
+            this.backgroundButtons && this.audio.grant && !this.audio.positioning && !this.tickWaiter){
+            if(!this.cur.externalStop)this.cur.externalStop={file:this.audio.activeFile,grant:this.audio.grant,epoch:this.audioEpoch};
+            this.followExternalState(this.cur.externalStop,true).catch(e=>this.log('native pause: '+e.message));
+        }else if(v==='PLAYER_STATE_PLAY' && this.cur.externalStop){
+            if(this.paused)this.followExternalState(this.cur.externalStop,false).catch(e=>this.log('native resume: '+e.message));
+            else this.cur.externalStop=null;
+        }
+    }
     if (v === 'PLAYER_STATE_PLAY') this.sawPlay = true; // also mid-switch: the full file's own PLAY arms its end
     if (this.switching) return;
     // the head file ran out (before onTime saw its end): wait for audio.m4a, never `ended`
@@ -3618,11 +3649,39 @@ Daemon.prototype.onPlayerState = function (v, verified, fromNativeList) {
 };
 Daemon.prototype.holdUnexpectedStop = function () {
     this.sawPlay = false;
+    if(this.cur && this.backgroundButtons && this.audio.activeFile && this.audio.grant)
+        this.cur.externalStop={file:this.audio.activeFile,grant:this.audio.grant,epoch:this.audioEpoch};
     this.log('audio stopped at ' + this.elapsed + ' of ' + this.total + ': held as paused');
     this.stoppedAt = this.elapsed;
     this.paused = true;
     this.toYtdec('pause');
     this.setState('paused');
+};
+// A physical unmute can restart BMW's decoder without a VDrive command.
+Daemon.prototype.followExternalState = async function (stop,pause) {
+    const c=this.cur,a=this.audio,g=stop.grant;
+    const expected=pause?'PLAYER_STATE_PAUSE':'PLAYER_STATE_PLAY';
+    const valid=()=>this.cur===c && c.externalStop===stop && c.nativePlayerState===expected && !c.stopped && !c.live &&
+        this.paused===!pause && this.state===(pause?'playing':'paused') && !this.pausedBy && !this.switching &&
+        !this.headWait && !this.streamWait && !this.restart && this.audioEpoch===stop.epoch &&
+        a.grant===g && this.opts.nativeGrant===g && !g.revoked && a.activeFile===stop.file;
+    if(!valid() || stop.checking)return;
+    stop.checking=true;
+    try {
+        const s=await require('./idle_route').snapshot(a);
+        if(!valid() || s.state!==expected || !s.time || !Number.isFinite(s.time.elapsed) ||
+            !require('./idle_route').sameFileSnapshot(s,this.backgroundButtons.handle(a)))return;
+        this.elapsed=s.time.elapsed+(c.audioOrigin||0);this.lastProgress=this.lastTickAt=Date.now();
+        if(pause){
+            stop.physicalPause=true;this.stoppedAt=this.elapsed;this.paused=true;
+            this.toYtdec('pause');this.setState('paused');return;
+        }
+        c.externalStop=null;this.stoppedAt=null;this.paused=false;
+        this.toYtdec('seek '+this.elapsed);this.toYtdec('resume');this.setState('playing');
+    } finally {
+        stop.checking=false;
+        if(pause && c.externalStop===stop && !this.paused)c.externalStop=null;
+    }
 };
 Daemon.prototype.finishVod = async function () {
     const c=this.cur,b=this.backgroundButtons,choice=this.itemChoice,source=b && b.revision,clock=c.endClock,client=this.client;

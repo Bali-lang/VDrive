@@ -92,5 +92,8 @@
   "rhmiData/variantGroups/Common/texts/vi_VN.json": "app-resources/rhmiData/variantGroups/Common/texts/vi_VN.json",
   "rhmiData/variantGroups/Common/texts/zh_CN.json": "app-resources/rhmiData/variantGroups/Common/texts/zh_CN.json",
   "rhmiData/variantGroups/Common/texts/zh_TW.json": "app-resources/rhmiData/variantGroups/Common/texts/zh_TW.json",
-  "javascript/selected-source.js": "apps/maga_vkvideo/selected-source.js"
+  "javascript/selected-source.js": "apps/maga_vkvideo/selected-source.js",
+  "javascript/volume.js": "apps/maga_vkvideo/volume.js",
+  "javascript/comments.js": "apps/maga_vkvideo/comments.js",
+  "javascript/comments_view.js": "apps/maga_vkvideo/comments_view.js"
 }

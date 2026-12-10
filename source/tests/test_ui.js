@@ -32,17 +32,19 @@ function harness(options) {
         './connection': { Connection },
         './selected-source': require('../apps/maga_vkvideo/selected-source'),
         './skip-input': require('../apps/maga_vkvideo/skip-input'),
+        './volume': require('../apps/maga_vkvideo/volume'),
+        './comments': require('../apps/maga_vkvideo/comments'),
         './speller': { spell() { h.spellCalls++; return h.spellPending || Promise.resolve(h.spellValue); } },
         './view': { CATEGORIES:View.CATEGORIES, clock: View.clock, decoderRect:View.decoderRect, seekBar:View.seekBar, canSeek:View.canSeek, draw(canvas, s, a) { state = s; actions = a; return View.draw(canvas, s, a); } }
     };
     const ctx = {
         spec: { version: '9.8.7-test' },
         ui: { close(name) {h.closed=(h.closed||0)+1;h.visible=false;return Promise.resolve();},onClick(id, fn) { h.buttons = h.buttons || {}; h.buttons[id] = fn; }, onVisible(fn) { visibleHandler = fn; }, onFocus(fn) { popupHandler = fn; },
-            isVisible: () => h.visible, hasFocus: () => h.foreground, open() {}, image() {} },
+            isVisible: () => h.visible, hasFocus: () => h.foreground, open() { h.openCalls=(h.openCalls||0)+1; }, image() {} },
         settings: options.settingsStore || { get: key => values[key], set(k, v) { h.setting = [k, v]; values[k]=v; settingListeners.forEach(fn=>fn(k,v)); }, onChange(fn){settingListeners.push(fn);} }, log: options.log || { info() {}, warn() {}, error() {} },
-        signals: { watch(service, instance, handlers, log, opts) {
+        signals: Object.assign({ watch(service, instance, handlers, log, opts) {
             assert.strictEqual(opts.pollMs, 2000); h.speedHandler = handlers.statusCarSpeed2; return Promise.resolve({});
-        } },
+        } },options.signals||{}),
         background(k, on) { h.backgrounds.push(on); }, hideButton() {},
         onPageFocus(fn) { focusHandler = fn; }, onBack(fn) { backHandler = fn; }, onSwipe(fn) { swipeHandler = fn; }, onLayout() {},
         onTouch(fn) { touchHandler = fn; }, onTap(fn) { tapHandler = fn; },
@@ -63,6 +65,14 @@ function harness(options) {
     vm.runInNewContext(source, { require(name) { assert(name in deps, name); return deps[name]; }, Buffer,
         Date: { now: () => h.now }, setTimeout(fn, ms) { const id = ++timerId; h.timers.set(id, { fn, at: h.now + ms }); return id; },
         clearTimeout(id) { h.timers.delete(id); }, console });
+    if(options.hostMoves){
+        const History=require('../kit/runtime/entry').HostHistory;
+        let hostBack;
+        h.history=new History(38,(from,to)=>{options.hostMoves.push([from,to]);h.history.shown(to);},()=>hostBack());
+        h.history.shown(0);
+        ctx.onHostBack=fn=>{hostBack=fn;};
+        ctx.navigationDepth=n=>h.history.sync(n);
+    }
     start(ctx);
     h.tick = () => { render(); h.state = state; h.actions = actions; h.cv = cv;
         if (h.controller) h.controller.pageTargets = cv.targets; return state; };
@@ -121,6 +131,16 @@ async function flush(h) { await Promise.resolve(); await Promise.resolve(); h.ti
 module.exports = { harness, item, safeTargets, flush };
 if (require.main === module)
 (async () => {
+    const moves=[],embedded=harness({hostMoves:moves});
+    embedded.emit({ev:'feed',which:'home',items:[item(1)],next:null});
+    embedded.press('video:'+item(1).id);await flush(embedded);
+    embedded.press('player:stop');await flush(embedded);
+    assert.deepStrictEqual(moves,[[0,1],[1,0]]);
+    assert.strictEqual(embedded.commandsOf('stop').length,1);assert.strictEqual(embedded.state.mode,'home');
+    embedded.press('video:'+item(1).id);await flush(embedded);
+    embedded.history.shown(0);await flush(embedded);
+    assert.deepStrictEqual(moves,[[0,1],[1,0],[0,1]]);assert.strictEqual(embedded.commandsOf('stop').length,1);
+    assert.strictEqual(embedded.state.mode,'home');
     const h = harness();
     assert.strictEqual(h.last('hello').app, '9.8.7-test');
     ['status', 'positions', 'auth_status', 'account', 'feed'].forEach(cmd => assert(h.last(cmd), cmd));
@@ -181,7 +201,10 @@ if (require.main === module)
     h.emit({ ev: 'feed', which: 'channel', owner_id: -99, items: [item(20)] }); assert(h.state.loading, 'ignore response for other channel');
     h.emit({ ev: 'feed', which: 'channel', owner_id: -42, items: [item(20)] }); assert.strictEqual(h.state.items[0].id, item(20).id);
     h.back(); assert.strictEqual(h.state.mode, 'player');
+    const windowCounts=[h.openCalls||0,h.closed||0];
     h.press('player:stop'); assert(h.last('stop')); assert.strictEqual(h.state.player.state, 'idle');
+    assert.strictEqual(h.state.mode,'home');
+    assert.deepStrictEqual([h.openCalls||0,h.closed||0],windowCounts,'close video within the current window');
     h.press('nav:subscriptions');
     h.emit({ ev: 'account', connected: false, network: 'direct' });
     h.emit({ ev: 'feed', which: 'subscriptions', items: [], error: 'Войдите в VK, чтобы открыть этот раздел' });

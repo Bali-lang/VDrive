@@ -1,0 +1,21 @@
+Ошибка установки 0.2.0 по снимку владельца, 2026-11-24
+
+install failed: the app manager could not install maga_yamusic 0.2.0:
+AppDescription::mergeVariants for userId: 12210 undefined
+Couldn't create transformed resources due to TypeError:
+Cannot read property 'find' of undefined.; nothing is installed
+
+В npm-пакете 0.2.0 описание rhmiDataStartWidget/application.json не содержало
+массивов application.uiDescriptions и application.variantGroups, имеющихся
+у основного rhmiData. Наличие самого каталога и файлов не проверяет контракт
+MainApp::mergeVariants. Прежняя проверка архива этим контрактом не занималась.
+
+Исправление 0.2.1 добавляет оба массива для ID7/BMW, указывает существующие
+./uiDescription/application.xml, ./uiDescription/uiDescription.json,
+./strings и ./resources. Файлы остаются в прежних каталогах.
+Добавлен тест обоих RHMI bundles внутри настоящего npm tar и существования
+их XML/JSON/английского строкового файла/PNG. Код музыки не менялся.
+
+Локальная сборка и проверки не заменяют повторную установку на машине.
+Сессия сервиса хранится отдельно от ресурсов RHMI. Сброс/удаление приложения
+для этого исправления не требуется: используйте новый ZIP через MGU Store.

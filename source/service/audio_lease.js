@@ -14,12 +14,17 @@ function ownRow(rows,id) {
 function observe(opts,value){
     const g=opts.nativeGrant,rows=unwrap(value,'listOfMainConnections');
     const row=Array.isArray(rows) && require('./metadata_config').listedRoute(rows);
-    const routeID=row && connected(row.connectionState) ? row.mainConnectionID : null;
+    // On unmute BMW can report CONNECTING again for its established route.
+    // As with SUSPENDED, preserve continuity only
+    // if this exact, unique route was already observed connected by this grant.
+    const held=g && !g.revoked && g.seen && row && row.mainConnectionID===g.id &&
+        opts.observedRoute===g.id && (connecting(row.connectionState) || [5,'CS_SUSPENDED'].includes(row.connectionState));
+    const routeID=row && (connected(row.connectionState) || held) ? row.mainConnectionID : null;
     if(opts.observedRoute!==routeID || !Array.isArray(rows)){
         opts.routeRevision=(opts.routeRevision || 0)+1;opts.observedRoute=routeID;
     }
     if(!Array.isArray(rows)){if(g)g.revoked=true;opts.routeNotifications=false;return;}
-    if(!g || g.revoked)return;
+    if(!g || g.revoked || held)return;
     const owned=ownRow(rows,g.id);
     if(owned && connected(owned.connectionState))g.seen=true;
     else if(g.seen || (owned && !connecting(owned.connectionState)))g.revoked=true;

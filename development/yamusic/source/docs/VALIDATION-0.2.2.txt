@@ -1,0 +1,53 @@
+Я.Музыка MGU 0.2.2 — обложки и управление, 2026-11-24
+
+Наблюдение владельца: в 0.2.1 не видны обложки, нет next/previous с руля/панели.
+Журнал с машины и уточнение о панели до сборки не получены.
+
+Независимый read-only аудит GPT подтвердил неверный native GPU op18,
+потерю ранних callbacks wheel, numeric connectionState=2 и отсутствие
+входящего пути физических кнопок панели. Причины именно на машине владельца
+в журнале пока не проверены. Копии источников/аудита остаются у главного агента.
+
+Исправления:
+- Native renderer: picture(id,x,y,w,h,r) и upload type10; upstream/software:
+  image(id,x,y,w,h). Формат op18 отличается; native layout x y w h r id.
+- JPEG/8-bit non-interlaced PNG декодируются отдельным ограниченным Node22 worker.
+  Ограничения: input2MiB, side1024, JPEG memory64MiB, PNG bounded inflate.
+- Сбои fetch/spawn/decode передаются как cover_error; повтор с backoff до3 попыток.
+  В журнале код ошибки и hashURL, без тела картинки/секретных адресов.
+- Wheel: digit strings, schema-derived release, single-field wrappers, ранние callbacks.
+- Native ownership принимает CS_CONNECTED и его числовое значение2. Если connect
+  не вернул id, он определяется из единственного source1046/sink1024 во время
+  явного подключения. При нажатии кнопки чужой connection не заимствуется.
+- Панель: configureButtonEventForwarding + buttonEventForward на OapGenericMedia.
+  Поля и enum берутся из descriptor своей прошивки; только ITEM_NEXT/ITEM_PREV.
+  Если MainApp descriptor урезан, запрашивается версия из штатного каталога.
+  Нет подходящего API — диагностируется, номера неизвестных RPC не выдумываются.
+- Config forwarding сохраняется/восстанавливается только при владении каналом.
+  STOP выполняется до восстановления старого forwarding, которое может включатьSTOP.
+- Поколения предотвращают двойной skip при raw wheel + native forwarding.
+  Release после смены поколения не оставляет навечно зажатую кнопку.
+- Экранные next/previous и аппаратные команды видны в журнале отдельно.
+
+Проверки:
+15 JS suites на Node8.17.0 и Node22.23.4 — все прошли.
+Новые: test_cover_native (настоящий transport файл и op18 + pixel payload,
+CPU fallback); test_cover_formats (реальные JPEG/PNG, PNG CRC и отказHTML);
+test_media_buttons (schema events, press/release, отмена/ownership/restore).
+Дополнены реальные cover subprocess/error tests, wheel init/numeric/wrapper,
+Audio integration: отсутствующий connection id, numeric state, forwarding,
+порядок STOP/restore и запрет модификации чужого канала.
+Player integration: дубли двух путей не пропускают второй трек.
+UI integration: cover_error вызывает ограниченный повтор с backoff.
+Все production JS разбираются Node8; service image worker требуетNode22.
+Изолированная настоящая сборка kit/native npm с вариантами app+widget — OK.
+Аудиодекодирование/metadata Python не менялись относительно0.2.1.
+
+Границы:
+На MGU владельца обложки, реальные формы событий кнопок/панели и forwarding
+ещё не подтверждены. Исправление контракта renderer проверено по протоколу,
+но не заменяет наблюдение картинки на физическом дисплее.
+Сессия, звук, буфер, сеть и исправление mergeVariants сохранены.
+Нет нового перехватчика BACK и фонового polling для кнопок/обложек.
+Диагностика после нажатия:
+journalctl -u maga-yamusic-d.service -n100 --no-pager

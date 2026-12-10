@@ -94,6 +94,51 @@ async function succeeds(f,initial){
     await run('observed PAUSE 2724/711270: exact pin, guarded PLAY, verified 404929 seek','borrowed',f=>succeeds(f));
     if(process.env.BASELINE_REPRO)return;
     await run('retained own route and nonzero six-minute native clock','own',f=>succeeds(f,360000));
+    await run('screen resume leaves the stopped route and requests a fresh positioned open','own',async f=>{
+        const d=f.d;
+        for(const key of ['isBuffering','checkBuffering','onTime','hold','seek','pause','resume',
+            'stop','setVideo','onFullAudio','toYtdec'])d[key]=()=>{};
+        d.failPlayback=async message=>{throw Error(message);};
+        d.backgroundButtons=f.b;d.stoppedAt=36472;d.elapsed=36472;
+        let restarted=false;
+        d.play=async(id,rect,fill,target,quality,skip,restore)=>{
+            assert.strictEqual(id,d.cur.id);assert.strictEqual(target,36472);
+            assert.strictEqual(restore.ms,target);assert.strictEqual(restore.seekRestart.previous.file,f.pin);
+            assert(restore.seekRestart.current());
+            f.b.viewHidden=true;assert(!restore.seekRestart.current());
+            restarted=true;
+        };
+        require(path.join(service,'buffering')).install(d);
+        await d.replayAt('resume');
+        assert(restarted);assert.deepStrictEqual(actions(f),[]);
+    });
+    await run('screen resume retries an acknowledged PLAY that left BMW paused','own',async f=>{
+        const call=f.s.a.mp.callMethod.bind(f.s.a.mp);
+        let plays=0;
+        f.s.a.mp.callMethod=async(k,args)=>{
+            const reply=await call(k,args);
+            if(k==='sendButtonEvent' && args.button==='PLAY' && ++plays===1)f.s.state='PLAYER_STATE_PAUSE';
+            return reply;
+        };
+        await f.b.open(f.h,f.s.a,f.s.full,()=>f.s.current,()=>true);
+        assert.strictEqual(f.h.startup.phase,'confirmed');
+        assert.deepStrictEqual(actions(f),['playFile','PLAY','PLAY']);
+    });
+    for(const foreign of [false,true]){
+        await run('screen resume stays bounded if BMW remains paused, foreign='+foreign,'own',async f=>{
+            const call=f.s.a.mp.callMethod.bind(f.s.a.mp);
+            f.s.a.mp.callMethod=async(k,args)=>{
+                const reply=await call(k,args);
+                if(k==='sendButtonEvent' && args.button==='PLAY'){
+                    f.s.state='PLAYER_STATE_PAUSE';
+                    if(foreign)f.s.path=[{name:'/peer/audio.m4a'}];
+                }
+                return reply;
+            };
+            await assert.rejects(()=>f.b.open(f.h,f.s.a,f.s.full,()=>true,()=>true),/не подтвердила начало/);
+            assert.deepStrictEqual(actions(f),foreign?['playFile','PLAY']:['playFile','PLAY','PLAY']);
+        });
+    }
     await run('retained STOP with old nonzero clock resumes only the exact receipt','borrowed',async f=>{
         f.s.state='PLAYER_STATE_STOP';f.s.time.elapsed=90000;
         await succeeds(f);

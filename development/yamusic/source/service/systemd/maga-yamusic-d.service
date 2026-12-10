@@ -1,0 +1,22 @@
+[Unit]
+Description=Yandex Music unofficial native MGU client
+RequiresMountsFor=/var/opt
+After=local-fs.target mgu-uplink.service jap-wireproxy.service
+
+[Service]
+User=root
+ExecStartPre=/bin/sh -c 'mkdir -p /var/opt/maga-yamusic-d/cache /var/opt/maga-yamusic-d/state /var/opt/maga-yamusic-d/conf; chmod 0711 /var/opt/maga-yamusic-d /var/opt/maga-yamusic-d/cache /var/opt/maga-yamusic-d/conf; chmod 0700 /var/opt/maga-yamusic-d/state'
+ExecStart=/usr/bin/node --max-http-header-size=65536 /var/opt/maga-yamusic-d/current/daemon.js
+StandardOutput=journal
+StandardError=journal
+RuntimeDirectory=maga-yamusic-d
+RuntimeDirectoryMode=0755
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+MemoryLimit=268435456
+TasksMax=64
+LimitCORE=1
+
+[Install]
+WantedBy=multi-user.target

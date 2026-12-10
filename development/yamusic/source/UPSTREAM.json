@@ -1,0 +1,104 @@
+{
+  "name": "Я.Музыка MGU",
+  "version": "0.4.2",
+  "unofficial": true,
+  "ridetube": {
+    "repository": "https://github.com/JustAnotherPU/ridetube",
+    "commit": "d59e4c34349554ce0f575b29b0886afd4f81929c",
+    "parts": [
+      "BMW Audio SOME/IP descriptors/resolution",
+      "network UID allocation",
+      "uplink DNS resolver",
+      "speller integration",
+      "CommandControl volumeChanged/sinkMuteStateChanged integration reference (main sinks discovered, no percent assumptions)",
+      "SteeringWheelPushButton.statusSearchSwitch1 known field/enums and optional interface; our single skip-on-release ownership guard"
+    ]
+  },
+  "vk_ride_base": "0.4.1",
+  "api_reference": {
+    "repository": "https://github.com/MarshalX/yandex-music-api",
+    "commit": "9ca132e5c18a72aab779c1fc68c169380a9357d0",
+    "parts": [
+      "device-code client constants and OAuth protocol",
+      "get-file-info request signature",
+      "Music catalogue, likes and rotor session endpoints",
+      "nq MP3/raw and lossless FLAC+MP3/raw with ordered-codec signature, actual format and fallback",
+      "track/artist session seeds and users/dislikes/tracks endpoints"
+    ]
+  },
+  "qr": {
+    "repository": "https://github.com/robertnisipeanu/mgu-store",
+    "commit": "3ecfafd4b6b2492c1776f53e3b74add5653c5c61",
+    "path": "apps/robertn_store/src/qrcodegen.js",
+    "license": "MIT",
+    "author": "Project Nayuki"
+  },
+  "design_review": "User Download.zip BMW Blue design, reviewed with GPT; native Recorder previews at four MGU viewport sizes",
+  "hardware_tested": false,
+  "user_account_login_tested": false,
+  "official_music_pages": [
+    "https://www.yandex.ru/support/music/ru/listening-and-settings/player-functions",
+    "https://yandex.ru/support/music/ru/my-wave-and-recommendation",
+    "https://inclusion.yandex.ru/tutorials/music-android"
+  ],
+  "native_widget_reference": {
+    "repository": "https://github.com/cauliflowermossgrape/idrive7-apps",
+    "commit": "683a4a4bd2cb333b4c5d1a8484f34ba24c0dcaad",
+    "paths": [
+      "apps/edrive/app.json",
+      "apps/edrive/live.js",
+      "kit/runtime/mgu.js",
+      "kit/tools/build.py"
+    ],
+    "license": "MIT"
+  },
+  "volume_standard": "https://genivi.github.io/AudioManager/CAmCommandSender_8cpp_source.html",
+  "quality_observation": {
+    "url": "https://github.com/fgsfds1/yt-dlp-yandex-music-plugin/blob/master/research/api-notes.md",
+    "kind": "source-author observed protocol; entitlement/availability are not guaranteed"
+  },
+  "mp3_seek": {
+    "implementation": "original Python stdlib frame index, compact arrays/mmap, empty-granule reservoir primer, fresh Xing and streamed copy",
+    "host_verification": "ffmpeg decoding and PCM correlation, not MGU verification",
+    "hardware_tested": false
+  },
+  "volume_types_reference": "https://genivi.github.io/AudioManager/namespaceam.html",
+  "cluster_render": {
+    "repository": "https://github.com/robertnisipeanu/idrive-apps",
+    "version": "0.8.12",
+    "parts": [
+      "Node 8 client (MPL-2.0)",
+      "Text helper (GPL-3.0-or-later)"
+    ],
+    "optional_existing_service": true,
+    "bundled_service": false
+  },
+  "streaming_pcm": {
+    "codecs": {
+      "minimp3": "48e3a085f0e1a99446b34614e1e7f17f09dc2e82",
+      "libsamplerate": "0844c208f683527c08ea8a80acc13b398aa9c8bf",
+      "dr_libs": "e381981afa52800b9a3864df548353ff67252fbc"
+    },
+    "output": "48000 Hz stereo internal S16_LE; ALSA combined MediaSink 8ch [L,R] x4",
+    "route": {
+      "repository": "https://github.com/pllanaio/bmw-airplay",
+      "commit": "4604be3b62909201d39de30c23bcba3081887b7b",
+      "source_name": "OAPGenericMedia",
+      "sink_name": "MediaSink_Front",
+      "hardware_tested": false
+    },
+    "implementation": "Progressive authenticated MP3 and native FLAC, bounded decode rings, actual heard-sample ledger, original source quality, phase-preserving seek, persistent account/quality-scoped automatic cache",
+    "host_tested": true,
+    "hardware_tested": false
+  },
+  "wheel_gate": {
+    "ABI_reference": "https://github.com/cauliflowermossgrape/idrive7-apps/tree/main/kit/renderd/inputgate",
+    "implementation": "Own HMI-only rotary filter, firmware-generated IDs, leased ownership, fail-open and preload boot guard",
+    "hardware_tested": false
+  },
+  "pcm_controls": {
+    "implementation": "Shared known-good raw CenterStack/steering decoder in service, optional native media forwarding/observation, actual route ownership and captured generation",
+    "host_runtime_test": "raw notification -> SDK/GUI -> ctl -> PCM/AudioManager, native forwarding and natural transition",
+    "hardware_tested": false
+  }
+}

@@ -1,7 +1,7 @@
 {
   "id": "maga_vkvideo",
   "title": "VDrive",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "screens": [
     {
       "name": "VIEW",
@@ -33,7 +33,8 @@
           "BTN_LIST",
           "Главная"
         ]
-      ]
+      ],
+      "embedDepth": 38
     }
   ],
   "popups": null,

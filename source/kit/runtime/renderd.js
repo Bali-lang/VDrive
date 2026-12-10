@@ -170,6 +170,12 @@ class RenderClient extends EventEmitter {
         if (this.fd !== null) { fs.writeSync(this.fd, b); return true; }
         return this.sock && this.connected ? this.sock.write(b) : false;
     }
+    setEmbedded(on) {
+        on=!!(on && this.info && this.info.embedBox);
+        if(this.embedded===on)return;
+        this.embedded=on;
+        if(this.ready && this.native)this._write(this._u32msg(X.MODE,[on?2:X_MODE_LAYER]));
+    }
     _u32msg(type, arr) { const u = new Uint32Array(arr); return msg(type, words(u)); }
 
     _data(d) {
@@ -182,14 +188,19 @@ class RenderClient extends EventEmitter {
             if (type === X.READY && p.length >= 12) {
                 const caps = p.readUInt32LE(8);
                 this.native = true;
-                this.info = { touch: !!(caps & 1), controller: !!(caps & 2), frontGate: !!(caps & 4) };
+                this.info = { layer: !!(p.readUInt32LE(4)&1), touch: !!(caps & 1), controller: !!(caps & 2), frontGate: !!(caps & 4) };
+                if(p.length>=52 && (p.readUInt32LE(4)&2)){
+                    const box={x:p.readInt32LE(12),y:p.readInt32LE(16),w:p.readInt32LE(20),h:p.readInt32LE(24)};
+                    if(box.w>0 && box.h>0)this.info.embedBox=box;
+                }
             } else if (type === E.READY) {
                 this.ready = true; this.errLogged = false;
                 this.screen = { w: p.readUInt32LE(4), h: p.readUInt32LE(8) };
                 this.touch = p.length >= 16 && p.readUInt32LE(12) !== 0;
                 this.log.info('renderd: connected, screen ' + this.screen.w + 'x' + this.screen.h +
                     (this.native ? ', mgu-render/1 ' + JSON.stringify(this.info) : this.opts.native ? ', upstream dialect (no mgu-render/1)' : ''));
-                if (this.native) this._write(this._u32msg(X.MODE, [X_MODE_LAYER]));
+                if(this.native && this.embedded && this.info.embedBox)this._write(this._u32msg(X.MODE,[2]));
+                else if (this.native) this._write(this._u32msg(X.MODE, [X_MODE_LAYER]));
                 else if (this.grabbing && this.opts.native) this._write(this._u32msg(M.GRAB, [1]));
                 this.emit('ready', this.screen);
                 // after the app's placement (sent in 'ready'): SHOW again. A SHOW sent before the renderer

@@ -9,8 +9,8 @@ const diagnostics=require('./seek_diagnostics');
 const cancelled=()=>Object.assign(new Error('Перемотка отменена: BMW выбрала другой источник'),{unownedRoute:true});
 
 async function open(d,file,gen,restore){
-    const a=d.audio,c=d.cur,intent=restore.seekRestart;
-    const current=()=>d.gen===gen && d.cur===c && !c.stopped && d.restart===restore &&
+    const a=d.audio,c=d.cur,intent=restore.seekRestart,epoch=d.audioEpoch;
+    const current=()=>d.audioEpoch===epoch && d.gen===gen && d.cur===c && !c.stopped && d.restart===restore &&
         c.seekRestart===restore && intent.current();
     if(!current())throw cancelled();
     const started=Date.now();

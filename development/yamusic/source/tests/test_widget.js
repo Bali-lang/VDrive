@@ -1,0 +1,27 @@
+'use strict';
+const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert'),Canvas=require('../kit/runtime/canvas').Canvas;
+function load(){const context={module:{exports:{}},Buffer:Buffer,Array:Array,Math:Math,require:name=>{if(name==='./kit/canvas')return {Canvas:Canvas};throw new Error(name);}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../apps/maga_yamusic/widget.js'),'utf8'),context);return context.module.exports;}
+const Widget=load();
+const state={player:{state:'playing',item:{title:'Тестовый трек',artist:'Тестовый исполнитель',cover:'fixture'}},covers:{fixture:{data:Buffer.alloc(240*240*4,175)}}};
+const big=Widget.draw(state,true),small=Widget.draw(state,false);assert(big instanceof Canvas && small instanceof Canvas);assert.notDeepStrictEqual(big.d,small.d);assert.deepStrictEqual([big.w,big.h],[384,256]);assert(big.png().length>1000);assert(small.png().length>1000);
+let changed,draw,requests=0;const ctx={widget:{onChange:fn=>{changed=fn;},loop:(fps,fn)=>{assert.strictEqual(fps,1);draw=fn;},active:()=>true}};
+const control=Widget.attach(ctx,state,()=>requests++),instance={spawnId:9,big:true,visible:true};
+assert(draw(instance) instanceof Canvas);assert.strictEqual(draw(instance),null,'unchanged widget never repaints');
+changed();assert.strictEqual(requests,1);assert.strictEqual(draw(Object.assign({},instance,{visible:false})),null,'hidden widget never repaints');assert(draw(instance) instanceof Canvas);
+state.player.state='paused';control.update();assert(draw(instance) instanceof Canvas,'track and playback state update independent of VIEW loop');
+state.player.elapsed=2000;state.volume={value:25,muted:false};control.update();
+assert.strictEqual(draw(instance),null,'elapsed and unmuted volume do not change widget pixels');
+state.covers.other={data:Buffer.alloc(230400)};control.update();
+assert.strictEqual(draw(instance),null,'an unrelated prefetch does not repaint the widget');
+state.volume.muted=true;control.update();assert(draw(instance) instanceof Canvas);
+state.player.item.title='Другой трек';control.update();assert(draw(instance) instanceof Canvas);
+state.player.item.artist='Другой исполнитель';control.update();assert(draw(instance) instanceof Canvas);
+state.covers.fixture={data:Buffer.alloc(230400,176)};control.update();assert(draw(instance) instanceof Canvas);
+assert(draw(Object.assign({},instance,{big:false})) instanceof Canvas,'each size gets its own layout');
+changed();assert(draw(instance) instanceof Canvas,'new native widget can reuse a previous spawn ID');
+control.close();assert.strictEqual(draw(instance),null);
+assert.doesNotThrow(()=>Widget.attach({},state,()=>{}).close(),'no firmware widget API degrades cleanly');
+const spec=JSON.parse(fs.readFileSync(path.join(__dirname,'../apps/maga_yamusic/app.json')));assert.strictEqual(spec.startWidget.image,'BackgroundImage1');assert.strictEqual(spec.startWidget.layout,'LT_Table_OnlineApps_DriveRecorderWidget');
+const runtime=fs.readFileSync(path.join(__dirname,'../kit/runtime/mgu.js'),'utf8');assert(runtime.includes('widget.onTap(() => { if (entryUuids[0]) openEntry(entryUuids[0]); })'),'native tap opens the real app entry controller');
+console.log('PASS: native widget spec, real PNG Canvas, distinct small/big, event-only updates while VIEW hidden, hidden/removal/no-API fallback, native openEntry tap');
+module.exports={load:load};

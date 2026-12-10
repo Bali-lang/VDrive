@@ -102,6 +102,36 @@ async function legacy(f){
         assert.deepStrictEqual(f.s.calls.slice(before).map(x=>x.button||x.k),['disconnect','connect','playFile']);
         assert.strictEqual(f.s.a.connId,3);assert.strictEqual(f.s.state,'PLAYER_STATE_PLAY');
     });
+    await run('TV window ends during foreground video preparation on the retained route','stop',async f=>{
+        const s=f.s,opts=s.opts,client={},focus={foreground:()=>true};
+        const Buttons=require(path.join(service,'background_buttons')).BackgroundButtons;
+        const b=new Buttons({opts,client,audioMarker:()=>null});opts.idleSession=focus;
+        const h=Object.assign(b.handle(s.a),{foreground:true,foregroundSwitch:true,viewEpoch:0,
+            sourceRevision:b.revision,routeRevision:opts.routeRevision,choiceFocus:focus});
+        h.grant.lastPlayingFile=h.file;
+        h.oldLive={playedWindow:{grant:h.grant,id:h.id,file:h.file,total:27349,
+            routeRevision:opts.routeRevision,sourceRevision:b.revision}};
+        b.transfer=h;s.state='PLAYER_STATE_STOP';s.time={elapsed:27349,total:27349};
+        assert.strictEqual(await b.beforeSkip(h,()=>true),'foreground');
+        await engine.open(s.full,'other');
+        assert(!await b.beforeSkip(h,()=>true));await engine.open(null,'other');
+        opts.idleSession={};assert(!await b.beforeSkip(h,()=>true));
+    });
+    await run('foreground video retires a marked private TV file paused at exact EOF','pause',async f=>{
+        const s=f.s;
+        fs.appendFileSync(f.oldFile,'VK-Ride-'+'a'.repeat(32));
+        const focus={foreground:()=>true,primary:()=>true,sameFocus:()=>true,askFocus:async()=> 'selected'};
+        s.opts.idleSession=focus;s.a.connId=null;s.a.activeFile=null;s.a.grant=null;s.opts.nativeGrant=null;
+        fs.unlinkSync(path.join(s.opts.stateDir,'borrowed-audio-route.json'));
+        s.state='PLAYER_STATE_PAUSE';s.time={elapsed:33450,total:33450};s.meta=[];
+        const snap=await idle.snapshot(s.a);
+        assert(idle.completedPin(s.opts,snap,2));
+        assert(!idle.completedPin(s.opts,Object.assign({},snap,{time:{elapsed:33449,total:33450}}),2));
+        await engine.open(s.full,'other');assert(!idle.completedPin(s.opts,snap,2));await engine.open(null,'other');
+        await s.a.play(s.full,()=>s.current);
+        assert.deepStrictEqual(calls(f),['disconnect','connect','playFile']);
+        assert.strictEqual(s.state,'PLAYER_STATE_PLAY');
+    });
     await run('inactive private recovery never closes a playing or paused source','stop',async f=>{
         const focus=await legacy(f);const before=f.s.calls.length;
         focus.selection='unavailable';

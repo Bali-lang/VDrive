@@ -4,11 +4,11 @@
     {
       "id": "maga_vkvideo",
       "kind": "app",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "title": "VDrive",
       "description": "VDrive — VK Видео для BMW MGU / iDrive 7",
       "requires": {
-        "maga-vkvideo-d": "1.1.1",
+        "maga-vkvideo-d": "1.2.0",
         "mgu-render": "0.6.11",
         "mgu-inputgate": "1.0.0"
       },
@@ -22,7 +22,7 @@
     {
       "id": "maga-vkvideo-d",
       "kind": "tool",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "title": "VDrive service",
       "description": "VK Видео для BMW MGU / iDrive 7",
       "requires": {

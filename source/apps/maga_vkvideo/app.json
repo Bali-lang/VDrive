@@ -2,7 +2,7 @@
   "id": "maga_vkvideo",
   "title": "VDrive",
   "description": "VK Видео: потоковый плеер, поиск, QR-вход, подписки, библиотека и ссылки с телефона.",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "license": "GPL-3.0-or-later",
   "vendor": "maga",
   "loggingId": "OAVK",
@@ -24,6 +24,20 @@
       ],
       "sources": "rs",
       "activeSourceId": "rs"
+    },
+    "org.genivi.am.commandinterface.CommandControl": {
+      "_instances": "1",
+      "_methods": [
+        "getListMainSinks",
+        "getListMainSinkSoundProperties"
+      ],
+      "_broadcasts": [
+        "mainSinkSoundPropertyChanged",
+        "sinkNotification",
+        "volumeChanged",
+        "sinkMuteStateChanged"
+      ],
+      "_optional": "Штатный индикатор громкости: только чтение при поддержке уведомлений прошивкой"
     }
   },
   "screens": [
@@ -57,7 +71,8 @@
           "BTN_LIST",
           "Главная"
         ]
-      ]
+      ],
+      "embedDepth": 38
     }
   ],
   "settings": [

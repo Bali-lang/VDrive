@@ -55,7 +55,7 @@ async function unavailable(){
         await until(()=>events.some(e=>e.ev==='error'));
         assert.strictEqual(starts,0,'absent stream never tries to open an audio path');
         const error=events.find(e=>e.ev==='error').msg;
-        assert.strictEqual(error,'Эфир недоступен');assert(!/Path must|undefined/.test(error));
+        assert(/^(?:\[D_LIVE\] )?Эфир недоступен$/.test(error),error);assert(!/Path must|undefined/.test(error));
         console.log('PASS unavailable stream -> readable producer failure with zero native audio opens');
     }finally{await d.close();d.rmTree(root);}
 }

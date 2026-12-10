@@ -40,17 +40,23 @@ class Connection {
     connect() {
         if (this.closed) return;
         const socket = this.socket = net.createConnection(process.env.MGU_VK_SOCKET || '/run/maga-vkvideo-d/ctl.sock');
-        let buffer = '';
+        let parts = [], pendingLength = 0;
         socket.setEncoding('utf8');
         socket.on('connect', () => { this.up = true;this.lastFault=null;this.socketError=null;this.sentFaults.clear();
             for(const fault of this.faults)this.event({ev:'client_error',code:fault.code,clientRef:fault.clientRef});
             this.event({ ev: 'connected' });this.flushFaults(); });
         socket.on('data', data => {
-            buffer += data;
-            if (buffer.length > 2 * 1024 * 1024) {this.fault('UI_HANDLER','Response exceeds buffer limit'); socket.destroy(); return; }
-            let at;
-            while ((at = buffer.indexOf('\n')) >= 0) {
-                const line = buffer.slice(0, at); buffer = buffer.slice(at + 1);
+            if (pendingLength + data.length > 2 * 1024 * 1024) {this.fault('UI_HANDLER','Response exceeds buffer limit'); socket.destroy(); return; }
+            let start = 0, at;
+            while ((at = data.indexOf('\n', start)) >= 0) {
+                let line = data.slice(start, at);
+                if (parts.length) {
+                    parts.push(line);
+                    line = parts.join('');
+                    parts = [];
+                    pendingLength = 0;
+                }
+                start = at + 1;
                 try { const message = JSON.parse(line); if (message && typeof message.ev === 'string') {
                     const ref=message.diagnostic && message.diagnostic.clientRef;
                     if(ref && message.diagnostic.persisted===true){
@@ -59,6 +65,10 @@ class Connection {
                     this.event(message);
                 } }
                 catch (e) { this.log.warn('VK: invalid response');this.fault('UI_HANDLER',e); }
+            }
+            if (start < data.length) {
+                parts.push(data.slice(start));
+                pendingLength += data.length - start;
             }
         });
         socket.on('error', e => {this.socketError=e && e.code;});

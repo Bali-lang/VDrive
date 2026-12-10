@@ -1,0 +1,13 @@
+[Unit]
+Description=Yandex Music steering wheel input boot guard
+DefaultDependencies=no
+RequiresMountsFor=/var/opt/maga-yamusic-d /var/opt/mgu-python
+Wants=mgu-inputgate-guard.service
+After=local-fs.target mgu-inputgate-guard.service
+Before=hmi.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=20
+ExecStart=/var/opt/mgu-python/current/bin/python3 -I /var/opt/maga-yamusic-d/current/wheel_gate_guard.py boot

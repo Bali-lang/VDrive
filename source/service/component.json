@@ -1,7 +1,7 @@
 {
   "id": "maga-vkvideo-d",
   "kind": "tool",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "license": "GPL-3.0-or-later",
   "title": "VDrive service",
   "description": "VK Видео: потоковый плеер, поиск, QR-вход, подписки, библиотека и ссылки с телефона.",
@@ -275,6 +275,26 @@
       "path": "native_playlist.js",
       "mode": "0644",
       "from": "native_playlist.js"
+    },
+    {
+      "path": "mga_audio.js",
+      "from": "mga_audio.js",
+      "mode": "0644"
+    },
+    {
+      "path": "audio_lock.py",
+      "from": "audio_lock.py",
+      "mode": "0644"
+    },
+    {
+      "path": "audio_ownership.js",
+      "from": "audio_ownership.js",
+      "mode": "0644"
+    },
+    {
+      "path": "audio_idle.js",
+      "from": "audio_idle.js",
+      "mode": "0644"
     }
   ],
   "check": [

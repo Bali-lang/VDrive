@@ -22,7 +22,7 @@ class LivePlayer {
     start(item, height, transfer) {
         const d=this.d, dir=fs.mkdtempSync(path.join(d.opts.cacheDir,'live-'));
         const s={dir:dir, active:true, windows:[], mode:'waiting', end:0, part:-1,
-            revision:0, pending:Promise.resolve(), clockAt:0, ms:0, buffered:false, workerEnded:false};
+            epoch:d.audioEpoch, revision:0, pending:Promise.resolve(), clockAt:0, ms:0, buffered:false, workerEnded:false};
         s.marker='VK-Ride-'+require('crypto').randomBytes(16).toString('hex');
         s.transfer=transfer;
         this.session=s;
@@ -35,7 +35,7 @@ class LivePlayer {
                 /^w(?:0|[1-9][0-9]*)$/.test(path.basename(path.dirname(file))) && path.basename(file)==='audio.m4a' ?
                 s.marker : null;
             const child=d.spawnFetchUid([this.options.python,'-I',path.join(__dirname,'vk_live_fetch.py')],
-                [this.options.config,item.vk_id,String(height),dir,s.marker,'--playback-cursor']);
+                [this.options.config,item.vk_id,d.cur && d.cur.autoQuality ? 'auto' : String(height),dir,s.marker,'--playback-cursor']);
             s.child=child;
             s.exit=new Promise(resolve=>child.once('close',resolve));
             let why='';
@@ -108,7 +108,7 @@ class LivePlayer {
         const issued=old && old.request || a.requestedFile || grant && grant.pending && grant.pending.session===d.opts.idleSession;
         if(!old && !a.activeFile && !(s.opening && (issued || a.connId!==null)))return begin(null);
         const token={},gen=d.gen,view=b.viewEpoch,source=b.revision,route=d.opts.routeRevision;
-        const current=()=>s.active && this.session===s && s.choice===token && valid() && d.gen===gen &&
+        const current=()=>s.active && s.epoch===d.audioEpoch && this.session===s && s.choice===token && valid() && d.gen===gen &&
             session.foreground() && !b.viewHidden && b.viewEpoch===view;
         const intact=()=>current() && b.revision===source && d.opts.routeRevision===route;
         const denied=async()=>{
@@ -154,7 +154,7 @@ class LivePlayer {
 
     open(s,w) {
         if (!w || !s.active) return;
-        const d=this.d, a=s.audio, rev=++s.revision, current=()=>s.active && s.revision===rev;
+        const d=this.d, a=s.audio, rev=++s.revision, current=()=>s.active && s.revision===rev && s.epoch===d.audioEpoch;
         const file=path.join(s.dir,'w'+w.part,'audio.m4a');
         s.opening=true; s.mode='opening'; s.lastNative=null; s.confirmed=false; s.ms=0;
         s.pending=(async()=>{
@@ -221,7 +221,7 @@ class LivePlayer {
 
     async poll(s) {
         if (!s.active || s.polling || s.seeking || s.opening || s.choice || s.mode!=='window') return;
-        const rev=s.revision, mode=s.mode, now=Date.now(), current=()=>s.active && rev===s.revision && s.mode===mode;
+        const rev=s.revision, mode=s.mode, now=Date.now(), current=()=>s.active && s.epoch===this.d.audioEpoch && rev===s.revision && s.mode===mode;
         s.polling=true;
         try {
             if (!s.routeAt || now-s.routeAt>1600) {
@@ -260,6 +260,7 @@ class LivePlayer {
     }
 
     time(s,t) {
+        if(!s||!s.active||s.epoch!==this.d.audioEpoch)return;
         if (!t || !Number.isFinite(t.elapsed) || t.elapsed<0) return;
         const ms=t.elapsed, total=Number(t.total), now=Date.now(), window=s.expected, mode=s.mode;
         const duration=window.end-window.start;
@@ -304,7 +305,7 @@ class LivePlayer {
 
     state(v) {
         const s=this.session;
-        if (!s || !s.active || s.opening || s.choice || !s.confirmed || s.mode!=='window' || v!=='PLAYER_STATE_STOP') return;
+        if (!s || !s.active || s.epoch!==this.d.audioEpoch || s.opening || s.choice || !s.confirmed || s.mode!=='window' || v!=='PLAYER_STATE_STOP') return;
         if (s.expected.end-s.expected.start-s.ms<1800) this.nextWindow(s);
     }
 
@@ -334,7 +335,7 @@ class LivePlayer {
     }
 
     fail(s,message) {
-        if (s.active) this.d.failPlayback(message).catch(e=>this.d.log(e.message));
+        if (s.active && s.epoch===this.d.audioEpoch) this.d.failPlayback(message).catch(e=>this.d.log(e.message));
     }
 
     async pause(on) {
@@ -344,6 +345,13 @@ class LivePlayer {
         if (!on || !this.session || d.state!=='playing')return;
         d.killYtdec(); d.paused=true; d.setState('paused');
         await this.stop();
+    }
+
+    yieldAudio(){
+        const s=this.session;if(!s)return;
+        s.skipAudioRelease=true;s.active=false;s.revision++;
+        this.d.killYtdec();this.d.paused=true;
+        this.stop().catch(e=>this.d.log('live local yield: '+e.message));
     }
 
     detach(s) {
@@ -369,7 +377,7 @@ class LivePlayer {
                 await s.exit;clearTimeout(killer);
             }
             await s.pending;
-            if(s.audio && s.audio.connId!==null){
+            if(!s.skipAudioRelease && s.audio && s.audio.connId!==null){
                 const a=s.audio;
                 if(d.opts.retireNativeAudio || await bounded(a.route(a.connId),1800,'BMW не ответила на запрос звука').catch(()=>false))
                     await a.release();

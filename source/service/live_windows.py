@@ -2,6 +2,7 @@
 import json
 import math
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -30,6 +31,39 @@ def pes_origins(data):
     raise LiveError('В сегменте эфира отсутствуют метки времени звука или видео')
 
 
+def independent_picture(data):
+    # Inspect only the start of the first video PES. The new decoder needs
+    # parameter sets and an IDR before any predicted picture.
+    pid = None
+    payload = bytearray()
+    for off in range(0, min(len(data), 256 * 1024), 188):
+        packet = data[off:off+188]
+        if len(packet) < 188 or not packet[3] & 16:
+            continue
+        stream = (packet[1] & 31) << 8 | packet[2]
+        pos = 5 + packet[4] if packet[3] & 32 else 4
+        chunk = packet[pos:]
+        if packet[1] & 64:
+            if stream == pid:
+                break
+            if len(chunk) < 9 or chunk[:3] != b'\x00\x00\x01' or not 0xe0 <= chunk[3] <= 0xef:
+                continue
+            if pid is None:
+                pid = stream
+            chunk = chunk[9+chunk[8]:]
+        if stream == pid:
+            payload.extend(chunk)
+            if len(payload) >= 4096:
+                break
+    headers = set()
+    for match in re.finditer(b'\x00\x00\x01(.)', payload, re.DOTALL):
+        kind = match[1][0] & 31
+        if 1 <= kind <= 5:
+            return kind == 5 and {7, 8} <= headers
+        headers.add(kind)
+    return False
+
+
 class Windows:
     history_seconds = 65
 
@@ -51,6 +85,7 @@ class Windows:
         self.current_segments = []
         self.target = 0
         self.origin = None
+        self.expected_pts = None
         self.unlocked = False
         self.title = self.artist = self.marker = ''
 
@@ -72,6 +107,17 @@ class Windows:
                            timeout=20,check=True)
         except (OSError,subprocess.SubprocessError) as e:
             raise LiveError('Не удалось подготовить дорожки эфира VK') from e
+
+    def aligned(self, data):
+        if self.count or not self.expected_pts or not independent_picture(data):
+            return False
+        try:
+            pts = pes_origins(data)
+        except LiveError:
+            return False
+        # Compare both 33-bit MPEG clocks, including their wrap at 2**33.
+        return all(abs((pts[k] - end + 2**32) % 2**33 - 2**32) <= 9000
+                   for k, end in self.expected_pts.items())
 
     def segment(self, data, seconds, source_seq, target):
         # One playing window and two ahead. A fast CDN (including ENDLIST)
@@ -95,6 +141,7 @@ class Windows:
         if used + len(data)*6 > 260*1024**2:
             raise LiveError('Превышен размер буфера эфира')
         pts=pes_origins(data)
+        self.expected_pts = {k: stamp + round(seconds * 90000) for k, stamp in pts.items()}
         if self.count == 0:
             self.origin=pts['a']
             self.directory.mkdir(mode=0o755)

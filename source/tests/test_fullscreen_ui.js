@@ -6,7 +6,7 @@ const ui = require('./test_ui');
 function fullTargets(h) {
     ui.safeTargets(h);
     const targets = h.targets();
-    assert.deepStrictEqual(targets.map(t => t.key), ['player:fullscreen','player:rw','player:toggle','player:ff','player:zoom','player:stop']);
+    assert.deepStrictEqual(targets.map(t => t.key), ['player:fullscreen','player:rw','player:toggle','player:ff','player:zoom','player:stop','player:comments']);
     assert(targets.some(t => t.key === h.state.focus), 'iDrive focus stays reachable');
     targets.forEach((t, i) => targets.slice(i + 1).forEach(u => {
         assert(t.x + t.w <= u.x || u.x + u.w <= t.x || t.y + t.h <= u.y || u.y + u.h <= t.y,

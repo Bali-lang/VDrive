@@ -39,6 +39,9 @@ function fetchJpeg(id, lookup) {
 
 function thumbRgba(jpeg) {
     const img = decode(jpeg, { useTArray: true, formatAsRGBA: true, maxResolutionInMP: 4, maxMemoryUsageInMB: 64 });
+    if (img.width === W && img.height === H) {
+        return Buffer.from(img.data.buffer, img.data.byteOffset, img.data.byteLength);
+    }
     const out = Buffer.alloc(W * H * 4);
     for (let y = 0; y < H; y++) {
         const sy = Math.floor((y + 0.5) * img.height / H);

@@ -1,0 +1,309 @@
+{
+  "canvas": {
+    "standard": [
+      1600,
+      520
+    ],
+    "full": "PLACE w/scale by h/scale, 1600x600 logical on 1920x720",
+    "min_touch": 64,
+    "safe_left": "logical ceil(touchX/scale) for interactive targets, zero for drawing",
+    "concept": [
+      1400,
+      560
+    ]
+  },
+  "app_id": "maga_yamusic",
+  "socket": "/run/maga-yamusic-d/ctl.sock",
+  "commands": {
+    "hello": {},
+    "browse": {
+      "section": "liked|playlists|albums|playlist|album|artist|search|downloads",
+      "id": "optional container id",
+      "q": "search text",
+      "kind": "track|album|artist|playlist",
+      "page": 0,
+      "rid": "request id"
+    },
+    "play": {
+      "items": "array of normalized tracks from browse",
+      "index": 0
+    },
+    "wave": {
+      "seed": "optional track:<id>|artist:<id>, empty = user:onyourwave"
+    },
+    "pause": {},
+    "resume": {},
+    "toggle": {},
+    "next": {
+      "origin": "wheel for rocker input",
+      "generation": "required for wheel input"
+    },
+    "previous": {
+      "origin": "wheel for rocker input",
+      "generation": "required for wheel input"
+    },
+    "seek": {
+      "ms": "absolute milliseconds"
+    },
+    "stop": {},
+    "like": {
+      "id": "track id",
+      "on": true
+    },
+    "queue": {},
+    "queue_play": {
+      "index": 0
+    },
+    "shuffle": {
+      "on": true
+    },
+    "repeat": {
+      "mode": "off|all|one"
+    },
+    "auth_start": {},
+    "auth_poll": {},
+    "auth_cancel": {},
+    "logout": {},
+    "network": {
+      "mode": "direct|wireguard"
+    },
+    "cover": {
+      "url": "public Yandex cover URL",
+      "id": "UI image key"
+    },
+    "clear_cache": {},
+    "quality": {
+      "quality": "nq|lossless (MP3 only, next tracks)"
+    },
+    "dislike": {
+      "id": "track id",
+      "on": true
+    },
+    "queue_add": {
+      "items": "normalized available tracks",
+      "where": "next|end"
+    },
+    "cache_status": {},
+    "offline_configure": {
+      "enabled": "optional boolean",
+      "limitMb": "0|250|500|1024|2048|3072|4096",
+      "mode": "online|offline"
+    },
+    "offline_sync": {},
+    "offline_add": {
+      "items": "normalized tracks"
+    },
+    "offline_remove": {
+      "id": "track id"
+    },
+    "offline_clear": {},
+    "hud_turn": {
+      "delta": "integer -5..5",
+      "generation": "current player generation"
+    },
+    "hud_select": {
+      "index": "queue index",
+      "id": "expected track id",
+      "revision": "queue revision",
+      "generation": "current player generation"
+    }
+  },
+  "events": {
+    "hello": {
+      "version": "0.3.0",
+      "account": "account snapshot",
+      "player": "player snapshot",
+      "network": "direct|wireguard",
+      "quality": "nq|lossless",
+      "offline": "offline snapshot",
+      "cacheBytes": "stream cache byte size",
+      "searchHistory": "last five searches for the current account"
+    },
+    "browse": {
+      "rid": "echo request id",
+      "section": "echo section",
+      "items": "normalized items",
+      "page": 0,
+      "more": true,
+      "title": "container title"
+    },
+    "player": {
+      "state": "idle|loading|playing|paused|error",
+      "item": "current normalized track or null",
+      "elapsed": "logical native clock + fragment offset; zero during loading/error",
+      "total": 0,
+      "index": 0,
+      "count": 0,
+      "shuffle": false,
+      "repeat": "off",
+      "error": "optional message",
+      "targetMs": "requested/resume position; not a confirmed clock",
+      "source": "actual source codec/quality/API and measured bitrateKbps/fallback; never stream URL",
+      "radio": true,
+      "positionConfirmed": "true only after advancing native getter clocks in playing state",
+      "generation": "playback generation",
+      "queueRevision": "queue mutation revision"
+    },
+    "time": {
+      "elapsed": 0,
+      "total": 0
+    },
+    "queue": {
+      "items": "queue items",
+      "index": 0,
+      "revision": "queue mutation revision"
+    },
+    "auth": {
+      "state": "signed_out|starting|waiting|signed_in|expired|denied|error",
+      "url": "official verification URL (QR)",
+      "code": "short device user code",
+      "expires_at": "absolute milliseconds",
+      "name": "user display name",
+      "error": "optional error"
+    },
+    "account": {
+      "connected": true,
+      "name": "display name",
+      "uid": "Yandex UID",
+      "plus": true
+    },
+    "network": {
+      "mode": "direct|wireguard"
+    },
+    "liked": {
+      "id": "track id",
+      "on": true
+    },
+    "cover": {
+      "id": "UI image key",
+      "w": 240,
+      "h": 240,
+      "rgba": "base64 raw RGBA"
+    },
+    "error": {
+      "rid": "optional request id",
+      "message": "human readable Russian error"
+    },
+    "quality": {
+      "quality": "saved nq|lossless"
+    },
+    "disliked": {
+      "id": "track id",
+      "on": true
+    },
+    "notice": {
+      "message": "queue action acknowledgement"
+    },
+    "offline": {
+      "count": "ready tracks",
+      "readyIds": "current account ready track IDs",
+      "usedBytes": "all permanent files",
+      "autoBytes": "chargeable automatic files",
+      "limitMb": "automatic quota in MiB; 0 is unlimited",
+      "enabled": "automatic likes sync",
+      "mode": "online|offline",
+      "progress": "phase,id,bytes,pending"
+    },
+    "hud": {
+      "delta": "confirmed rotary step",
+      "generation": "current generation",
+      "revision": "queue revision"
+    }
+  },
+  "track": {
+    "id": "numeric string",
+    "title": "title",
+    "artist": "joined artists",
+    "cover": "HTTPS avatar URL",
+    "durationMs": 180000,
+    "albumId": "optional album id",
+    "available": true,
+    "liked": false,
+    "type": "track",
+    "artistId": "optional numeric artist id for seeded Wave"
+  },
+  "container": {
+    "id": "owner:kind for playlist, numeric for album/artist",
+    "title": "title",
+    "artist": "owner/artist",
+    "cover": "HTTPS avatar URL",
+    "count": 12,
+    "type": "playlist|album|artist"
+  },
+  "notes": [
+    "This is an unofficial native MGU client; no Android APK/browser wrapper.",
+    "Only device-code/QR login on official Yandex site; do not collect passwords.",
+    "In embed mode physical BACK restores the focused native parent. The layer/software fallback keeps its original controls.",
+    "Touch/rotary page follows focused rows continuously, auto-load next page; no obligatory Next/Back paging buttons.",
+    "Browse responses may be late: filter by rid.",
+    "Guest UI must not pretend synthetic catalogue/music is live.",
+    "RPC fields are JSON strings/numbers; all IO asynchronous; target Node8.",
+    "Seek uses MPEG frames + reservoir primer + regenerated Xing; does not use setTime.",
+    "Rotor totalPlayedSeconds counts confirmed listening wall-time, not seek position.",
+    "Fragment native clock is verified for duration, progression, PLAY state and command generation.",
+    "Loading/error snapshots expose requested target separately and do not claim an actual seek position.",
+    "GPU-only visible playing animation capped to 12fps; CPU fallback, hidden, pause/idle do not animate.",
+    "Active track source quality is pinned across seek/resume; the saved setting applies to next/new track selections."
+  ],
+  "version": "0.2.5",
+  "native_volume": {
+    "interface": "org.genivi.am.commandinterface.CommandControl",
+    "instance": "1",
+    "bootstrap": "Optional getListMainSinks on provider availability after subscribing",
+    "events": [
+      "volumeChanged(sinkID: UInt16, volume: Int16)",
+      "sinkMuteStateChanged(sinkID, muteState)"
+    ],
+    "units": "application-defined signed main-volume, never assumed percent or dB",
+    "sink": "Valid sinkID from a CommandControl notification. Initial catalogue supplies names and baseline levels.",
+    "polling": false,
+    "optional": true
+  },
+  "widget": {
+    "rhmi": "rhmiDataStartWidget",
+    "layout": "LT_Table_OnlineApps_DriveRecorderWidget",
+    "image": "BackgroundImage1",
+    "bitmap": [
+      384,
+      256
+    ],
+    "updates": "event-driven, visible instances only, separate small/big drawing",
+    "tap": "kit runtime native openEntry",
+    "animation": false
+  },
+  "native_center_stack": {
+    "interface": "de.bmw.infotainment.controlelements.CenterStack",
+    "instance": "1",
+    "field": "statusPushButtonSkip",
+    "member": "statusPushButtonSkip",
+    "named_values": {
+      "KEINE_AKTION": 0,
+      "TASTE_SKIP_MINUS_LINKS_BETAETIGT": 1,
+      "TASTE_SKIP_MINUS_RECHTS_BETAETIGT": 2,
+      "SIGNAL_UNGUELTIG": 3
+    },
+    "behavior": "one next/previous command on release; invalid states ignored; capture playback owner before deferring notifications",
+    "hardware_observed": "Both center-panel and steering-wheel skip arrows use this field on the owner's MGU",
+    "optional": true
+  },
+  "native_wheel": {
+    "interface": "de.bmw.infotainment.controlelements.SteeringWheelPushButton",
+    "instance": "1",
+    "field": "statusSearchSwitch1.operationPushButtonAudioAutomaticTuningSteeringWheel",
+    "values": {
+      "0": "released",
+      "1": "previous",
+      "2": "next",
+      "3": "no signal ignored"
+    },
+    "named_values": "known BMW direction names or aliases from generated descriptor only",
+    "behavior": "one command on release; duplicate/hold events do not repeat",
+    "ownership": "Current playing generation, matching recorded connected source/sink/connection, native PLAY and known current file when available.",
+    "optional": true
+  },
+  "controller": {
+    "native": "mgu-render/1 X_GRAB and X_CCU independent of touch capability",
+    "fallback": "FrontCCU.statusRotaryEncoderState in the foreground, otherwise RHMI bar actions",
+    "physical_back": "HMI"
+  }
+}

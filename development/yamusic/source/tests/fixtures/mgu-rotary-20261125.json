@@ -1,0 +1,215 @@
+{
+  "source": "Read-only MGU diagnostic 2026-11-25, rotary schemas and events only.",
+  "description": {
+    "serviceId": 46341,
+    "instances": {
+      "1": 1
+    },
+    "fields": {
+      "statusRotarySteps": {
+        "schema": {
+          "t": "Struct",
+          "e": [
+            {
+              "n": "operationStepsKnurlSteeringWheel",
+              "d": 255,
+              "t": "UInt8"
+            }
+          ]
+        },
+        "getter": {
+          "id": 7
+        },
+        "event": {
+          "id": 32775,
+          "groups": [
+            1
+          ]
+        }
+      },
+      "statusRotaryPress": {
+        "schema": {
+          "t": "Struct",
+          "e": [
+            {
+              "n": "operationPushButtonKnurlSteeringWheel",
+              "d": 3,
+              "t": "Enum",
+              "w": 1,
+              "e": {
+                "INIT__S__KEINE_BETAETIGUNG": 0,
+                "RAENDELRAD_GEDRUECKT": 1,
+                "SIGNAL_UNGUELTIG": 3
+              }
+            }
+          ]
+        },
+        "getter": {
+          "id": 8
+        },
+        "event": {
+          "id": 32776,
+          "groups": [
+            1
+          ]
+        }
+      }
+    }
+  },
+  "events": [
+    {
+      "ms": 108,
+      "field": "statusRotarySteps",
+      "value": {
+        "operationStepsKnurlSteeringWheel": 127
+      }
+    },
+    {
+      "ms": 108,
+      "field": "statusRotaryPress",
+      "value": {
+        "operationPushButtonKnurlSteeringWheel": "INIT__S__KEINE_BETAETIGUNG"
+      }
+    },
+    {
+      "ms": 2039,
+      "field": "statusRotarySteps",
+      "value": {
+        "operationStepsKnurlSteeringWheel": 128
+      }
+    },
+    {
+      "ms": 2140,
+      "field": "statusRotarySteps",
+      "value": {
+        "operationStepsKnurlSteeringWheel": 127
+      }
+    },
+    {
+      "ms": 3662,
+      "field": "statusRotarySteps",
+      "value": {
+        "operationStepsKnurlSteeringWheel": 126
+      }
+    },
+    {
+      "ms": 3762,
+      "field": "statusRotarySteps",
+      "value": {
+        "operationStepsKnurlSteeringWheel": 127
+      }
+    },
+    {
+      "ms": 5283,
+      "field": "statusRotarySteps",
+      "value": {
+        "operationStepsKnurlSteeringWheel": 128
+      }
+    },
+    {
+      "ms": 5382,
+      "field": "statusRotarySteps",
+      "value": {
+        "operationStepsKnurlSteeringWheel": 127
+      }
+    },
+    {
+      "ms": 6422,
+      "field": "statusRotarySteps",
+      "value": {
+        "operationStepsKnurlSteeringWheel": 126
+      }
+    },
+    {
+      "ms": 6520,
+      "field": "statusRotarySteps",
+      "value": {
+        "operationStepsKnurlSteeringWheel": 127
+      }
+    },
+    {
+      "ms": 7562,
+      "field": "statusRotaryPress",
+      "value": {
+        "operationPushButtonKnurlSteeringWheel": "RAENDELRAD_GEDRUECKT"
+      }
+    },
+    {
+      "ms": 7742,
+      "field": "statusRotaryPress",
+      "value": {
+        "operationPushButtonKnurlSteeringWheel": "INIT__S__KEINE_BETAETIGUNG"
+      }
+    },
+    {
+      "ms": 8045,
+      "field": "statusRotaryPress",
+      "value": {
+        "operationPushButtonKnurlSteeringWheel": "RAENDELRAD_GEDRUECKT"
+      }
+    },
+    {
+      "ms": 8242,
+      "field": "statusRotaryPress",
+      "value": {
+        "operationPushButtonKnurlSteeringWheel": "INIT__S__KEINE_BETAETIGUNG"
+      }
+    },
+    {
+      "ms": 9180,
+      "field": "statusRotarySteps",
+      "value": {
+        "operationStepsKnurlSteeringWheel": 128
+      }
+    },
+    {
+      "ms": 9280,
+      "field": "statusRotarySteps",
+      "value": {
+        "operationStepsKnurlSteeringWheel": 127
+      }
+    },
+    {
+      "ms": 9959,
+      "field": "statusRotarySteps",
+      "value": {
+        "operationStepsKnurlSteeringWheel": 126
+      }
+    },
+    {
+      "ms": 10061,
+      "field": "statusRotarySteps",
+      "value": {
+        "operationStepsKnurlSteeringWheel": 127
+      }
+    },
+    {
+      "ms": 10799,
+      "field": "statusRotarySteps",
+      "value": {
+        "operationStepsKnurlSteeringWheel": 128
+      }
+    },
+    {
+      "ms": 10902,
+      "field": "statusRotarySteps",
+      "value": {
+        "operationStepsKnurlSteeringWheel": 127
+      }
+    },
+    {
+      "ms": 11401,
+      "field": "statusRotarySteps",
+      "value": {
+        "operationStepsKnurlSteeringWheel": 126
+      }
+    },
+    {
+      "ms": 11501,
+      "field": "statusRotarySteps",
+      "value": {
+        "operationStepsKnurlSteeringWheel": 127
+      }
+    }
+  ]
+}

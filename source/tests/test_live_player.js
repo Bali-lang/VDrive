@@ -7,7 +7,7 @@ async function until(fn){for(let i=0;i<200;i++){if(fn())return;await wait();}thr
 function sparseClock() {
     const LivePlayer=require('../service/live_player').LivePlayer;
     const player=new LivePlayer({opts:{},emit(){},state:'playing',sendState(){},videoOn:false},{});
-    const s={expected:{start:0,end:8192},mode:'window',openedAt:0,audio:{},windows:[],clockAt:0};
+    const s={active:true,expected:{start:0,end:8192},mode:'window',openedAt:0,audio:{},windows:[],clockAt:0};
     const now=Date.now;
     let ms=0;
     Date.now=()=>ms;

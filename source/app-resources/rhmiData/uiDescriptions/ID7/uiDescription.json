@@ -258,6 +258,1482 @@
      "type": "UInt"
     }
    }
+  },
+  "20": {
+   "type": "state",
+   "name": "EMBED_0",
+   "components": {
+    "22": {
+     "type": "title",
+     "name": "EMBED_0_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "24": {
+     "type": "button",
+     "name": "EMBED_0_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   }
+  },
+  "25": {
+   "type": "state",
+   "name": "EMBED_1",
+   "components": {
+    "27": {
+     "type": "title",
+     "name": "EMBED_1_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "29": {
+     "type": "button",
+     "name": "EMBED_1_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 20,
+     "type": "UInt"
+    }
+   }
+  },
+  "30": {
+   "type": "state",
+   "name": "EMBED_2",
+   "components": {
+    "32": {
+     "type": "title",
+     "name": "EMBED_2_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "34": {
+     "type": "button",
+     "name": "EMBED_2_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 25,
+     "type": "UInt"
+    }
+   }
+  },
+  "35": {
+   "type": "state",
+   "name": "EMBED_3",
+   "components": {
+    "37": {
+     "type": "title",
+     "name": "EMBED_3_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "39": {
+     "type": "button",
+     "name": "EMBED_3_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 30,
+     "type": "UInt"
+    }
+   }
+  },
+  "40": {
+   "type": "state",
+   "name": "EMBED_4",
+   "components": {
+    "42": {
+     "type": "title",
+     "name": "EMBED_4_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "44": {
+     "type": "button",
+     "name": "EMBED_4_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 35,
+     "type": "UInt"
+    }
+   }
+  },
+  "45": {
+   "type": "state",
+   "name": "EMBED_5",
+   "components": {
+    "47": {
+     "type": "title",
+     "name": "EMBED_5_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "49": {
+     "type": "button",
+     "name": "EMBED_5_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 40,
+     "type": "UInt"
+    }
+   }
+  },
+  "50": {
+   "type": "state",
+   "name": "EMBED_6",
+   "components": {
+    "52": {
+     "type": "title",
+     "name": "EMBED_6_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "54": {
+     "type": "button",
+     "name": "EMBED_6_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 45,
+     "type": "UInt"
+    }
+   }
+  },
+  "55": {
+   "type": "state",
+   "name": "EMBED_7",
+   "components": {
+    "57": {
+     "type": "title",
+     "name": "EMBED_7_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "59": {
+     "type": "button",
+     "name": "EMBED_7_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 50,
+     "type": "UInt"
+    }
+   }
+  },
+  "60": {
+   "type": "state",
+   "name": "EMBED_8",
+   "components": {
+    "62": {
+     "type": "title",
+     "name": "EMBED_8_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "64": {
+     "type": "button",
+     "name": "EMBED_8_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 55,
+     "type": "UInt"
+    }
+   }
+  },
+  "65": {
+   "type": "state",
+   "name": "EMBED_9",
+   "components": {
+    "67": {
+     "type": "title",
+     "name": "EMBED_9_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "69": {
+     "type": "button",
+     "name": "EMBED_9_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 60,
+     "type": "UInt"
+    }
+   }
+  },
+  "70": {
+   "type": "state",
+   "name": "EMBED_10",
+   "components": {
+    "72": {
+     "type": "title",
+     "name": "EMBED_10_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "74": {
+     "type": "button",
+     "name": "EMBED_10_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 65,
+     "type": "UInt"
+    }
+   }
+  },
+  "75": {
+   "type": "state",
+   "name": "EMBED_11",
+   "components": {
+    "77": {
+     "type": "title",
+     "name": "EMBED_11_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "79": {
+     "type": "button",
+     "name": "EMBED_11_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 70,
+     "type": "UInt"
+    }
+   }
+  },
+  "80": {
+   "type": "state",
+   "name": "EMBED_12",
+   "components": {
+    "82": {
+     "type": "title",
+     "name": "EMBED_12_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "84": {
+     "type": "button",
+     "name": "EMBED_12_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 75,
+     "type": "UInt"
+    }
+   }
+  },
+  "85": {
+   "type": "state",
+   "name": "EMBED_13",
+   "components": {
+    "87": {
+     "type": "title",
+     "name": "EMBED_13_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "89": {
+     "type": "button",
+     "name": "EMBED_13_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 80,
+     "type": "UInt"
+    }
+   }
+  },
+  "90": {
+   "type": "state",
+   "name": "EMBED_14",
+   "components": {
+    "92": {
+     "type": "title",
+     "name": "EMBED_14_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "94": {
+     "type": "button",
+     "name": "EMBED_14_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 85,
+     "type": "UInt"
+    }
+   }
+  },
+  "95": {
+   "type": "state",
+   "name": "EMBED_15",
+   "components": {
+    "97": {
+     "type": "title",
+     "name": "EMBED_15_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "99": {
+     "type": "button",
+     "name": "EMBED_15_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 90,
+     "type": "UInt"
+    }
+   }
+  },
+  "100": {
+   "type": "state",
+   "name": "EMBED_16",
+   "components": {
+    "102": {
+     "type": "title",
+     "name": "EMBED_16_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "104": {
+     "type": "button",
+     "name": "EMBED_16_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 95,
+     "type": "UInt"
+    }
+   }
+  },
+  "105": {
+   "type": "state",
+   "name": "EMBED_17",
+   "components": {
+    "107": {
+     "type": "title",
+     "name": "EMBED_17_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "109": {
+     "type": "button",
+     "name": "EMBED_17_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 100,
+     "type": "UInt"
+    }
+   }
+  },
+  "110": {
+   "type": "state",
+   "name": "EMBED_18",
+   "components": {
+    "112": {
+     "type": "title",
+     "name": "EMBED_18_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "114": {
+     "type": "button",
+     "name": "EMBED_18_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 105,
+     "type": "UInt"
+    }
+   }
+  },
+  "115": {
+   "type": "state",
+   "name": "EMBED_19",
+   "components": {
+    "117": {
+     "type": "title",
+     "name": "EMBED_19_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "119": {
+     "type": "button",
+     "name": "EMBED_19_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 110,
+     "type": "UInt"
+    }
+   }
+  },
+  "120": {
+   "type": "state",
+   "name": "EMBED_20",
+   "components": {
+    "122": {
+     "type": "title",
+     "name": "EMBED_20_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "124": {
+     "type": "button",
+     "name": "EMBED_20_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 115,
+     "type": "UInt"
+    }
+   }
+  },
+  "125": {
+   "type": "state",
+   "name": "EMBED_21",
+   "components": {
+    "127": {
+     "type": "title",
+     "name": "EMBED_21_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "129": {
+     "type": "button",
+     "name": "EMBED_21_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 120,
+     "type": "UInt"
+    }
+   }
+  },
+  "130": {
+   "type": "state",
+   "name": "EMBED_22",
+   "components": {
+    "132": {
+     "type": "title",
+     "name": "EMBED_22_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "134": {
+     "type": "button",
+     "name": "EMBED_22_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 125,
+     "type": "UInt"
+    }
+   }
+  },
+  "135": {
+   "type": "state",
+   "name": "EMBED_23",
+   "components": {
+    "137": {
+     "type": "title",
+     "name": "EMBED_23_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "139": {
+     "type": "button",
+     "name": "EMBED_23_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 130,
+     "type": "UInt"
+    }
+   }
+  },
+  "140": {
+   "type": "state",
+   "name": "EMBED_24",
+   "components": {
+    "142": {
+     "type": "title",
+     "name": "EMBED_24_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "144": {
+     "type": "button",
+     "name": "EMBED_24_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 135,
+     "type": "UInt"
+    }
+   }
+  },
+  "145": {
+   "type": "state",
+   "name": "EMBED_25",
+   "components": {
+    "147": {
+     "type": "title",
+     "name": "EMBED_25_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "149": {
+     "type": "button",
+     "name": "EMBED_25_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 140,
+     "type": "UInt"
+    }
+   }
+  },
+  "150": {
+   "type": "state",
+   "name": "EMBED_26",
+   "components": {
+    "152": {
+     "type": "title",
+     "name": "EMBED_26_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "154": {
+     "type": "button",
+     "name": "EMBED_26_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 145,
+     "type": "UInt"
+    }
+   }
+  },
+  "155": {
+   "type": "state",
+   "name": "EMBED_27",
+   "components": {
+    "157": {
+     "type": "title",
+     "name": "EMBED_27_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "159": {
+     "type": "button",
+     "name": "EMBED_27_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 150,
+     "type": "UInt"
+    }
+   }
+  },
+  "160": {
+   "type": "state",
+   "name": "EMBED_28",
+   "components": {
+    "162": {
+     "type": "title",
+     "name": "EMBED_28_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "164": {
+     "type": "button",
+     "name": "EMBED_28_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 155,
+     "type": "UInt"
+    }
+   }
+  },
+  "165": {
+   "type": "state",
+   "name": "EMBED_29",
+   "components": {
+    "167": {
+     "type": "title",
+     "name": "EMBED_29_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "169": {
+     "type": "button",
+     "name": "EMBED_29_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 160,
+     "type": "UInt"
+    }
+   }
+  },
+  "170": {
+   "type": "state",
+   "name": "EMBED_30",
+   "components": {
+    "172": {
+     "type": "title",
+     "name": "EMBED_30_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "174": {
+     "type": "button",
+     "name": "EMBED_30_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 165,
+     "type": "UInt"
+    }
+   }
+  },
+  "175": {
+   "type": "state",
+   "name": "EMBED_31",
+   "components": {
+    "177": {
+     "type": "title",
+     "name": "EMBED_31_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "179": {
+     "type": "button",
+     "name": "EMBED_31_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 170,
+     "type": "UInt"
+    }
+   }
+  },
+  "180": {
+   "type": "state",
+   "name": "EMBED_32",
+   "components": {
+    "182": {
+     "type": "title",
+     "name": "EMBED_32_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "184": {
+     "type": "button",
+     "name": "EMBED_32_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 175,
+     "type": "UInt"
+    }
+   }
+  },
+  "185": {
+   "type": "state",
+   "name": "EMBED_33",
+   "components": {
+    "187": {
+     "type": "title",
+     "name": "EMBED_33_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "189": {
+     "type": "button",
+     "name": "EMBED_33_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 180,
+     "type": "UInt"
+    }
+   }
+  },
+  "190": {
+   "type": "state",
+   "name": "EMBED_34",
+   "components": {
+    "192": {
+     "type": "title",
+     "name": "EMBED_34_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "194": {
+     "type": "button",
+     "name": "EMBED_34_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 185,
+     "type": "UInt"
+    }
+   }
+  },
+  "195": {
+   "type": "state",
+   "name": "EMBED_35",
+   "components": {
+    "197": {
+     "type": "title",
+     "name": "EMBED_35_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "199": {
+     "type": "button",
+     "name": "EMBED_35_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 190,
+     "type": "UInt"
+    }
+   }
+  },
+  "200": {
+   "type": "state",
+   "name": "EMBED_36",
+   "components": {
+    "202": {
+     "type": "title",
+     "name": "EMBED_36_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "204": {
+     "type": "button",
+     "name": "EMBED_36_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 195,
+     "type": "UInt"
+    }
+   }
+  },
+  "205": {
+   "type": "state",
+   "name": "EMBED_37",
+   "components": {
+    "207": {
+     "type": "title",
+     "name": "EMBED_37_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "209": {
+     "type": "button",
+     "name": "EMBED_37_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 200,
+     "type": "UInt"
+    }
+   }
+  },
+  "210": {
+   "type": "state",
+   "name": "EMBED_38",
+   "components": {
+    "212": {
+     "type": "title",
+     "name": "EMBED_38_TITLE",
+     "rows": [
+      {
+       "Text": {
+        "value": "SID_MAGA_VKVIDEO_VIEW_TITLE",
+        "type": "StringId"
+       }
+      }
+     ]
+    },
+    "214": {
+     "type": "button",
+     "name": "EMBED_38_FOCUS",
+     "properties": {
+      "Visible": {
+       "value": 1,
+       "type": "UInt"
+      },
+      "Focusable": {
+       "value": 3,
+       "type": "UInt"
+      }
+     }
+    }
+   },
+   "properties": {
+    "ParentState": {
+     "value": 205,
+     "type": "UInt"
+    }
+   }
   }
  }
 }

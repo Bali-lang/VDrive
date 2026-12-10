@@ -242,8 +242,10 @@ class RangeReader:
                     raise OSError('Поток прерван')
                 if self.budget:
                     self.budget.add(len(chunk))
-                result.extend(chunk)
                 self.position += len(chunk)
+                if not result and len(chunk) == count:
+                    return chunk
+                result.extend(chunk)
             except (OSError, http.client.HTTPException) as exc:
                 self.close()
                 if self.retries >= 2:

@@ -6,6 +6,7 @@ const Parked = require('./kit/parked');
 const Images = require('./kit/record');
 const View = require('./view');
 const skipInput = require('./skip-input');
+const Volume = require('./volume');
 const Connection = require('./connection').Connection;
 const spell = require('./speller').spell;
 const VIDEO = '/dev/shm/mgu-video-vkvideo0';
@@ -37,12 +38,15 @@ mgu.run({
         let authAt = 0, cacheAt = 0, lastClock = 0;
         let controlsUntil = 0, controlsPinned = false, revealTouch = false, touchDown = false, swipeDistance = 0;
         let noticeTouch = false, scrub = null, scrubGesture = false, knownPlayerId = null, viewportKey = '';
+        let commentsGesture=null,commentsControlTouch=false;
         let focusIntent=0, pendingFocus=null;
         let warmTile=null, warmSince=0, warmSent=false;
         let appHidden = false, viewHidden = false, viewCovered = false, lastViewActive = false;
         let observedGpu = null, activeMixTicket = null, fullscreenRequested = false;
         let restorePlayerOnConnect = false;
         const thumbnailRequests = new Map(), saved = Object.create(null);
+        const volume=Volume.watch(ctx,value=>{state.volume=value;dirty=true;},{now:()=>Date.now()});
+        const comments=require('./comments').create(state,m=>link.send(m),()=>{dirty=true;},focus,{now:()=>Date.now()});
 
         function holdPlayback() {
             const p=state.player;
@@ -94,7 +98,16 @@ mgu.run({
             else if(state.connected)link.send(packet);
             else {if(pendingClientFailures.length>=4)pendingClientFailures.shift();pendingClientFailures.push(packet);}
         }
+        function syncNavigation(){
+            if(!ctx.navigationDepth)return;
+            const home=state.mode==='home' && state.feedWhich==='home';
+            const first=backStack[0],root=first && first.mode==='home' && first.feedWhich==='home';
+            ctx.navigationDepth((home?0:backStack.length+(root?0:1)) + Number(!!state.detail) +
+                Number(!!state.comments) + Number(!!(state.comments && state.comments.parent)) +
+                Number(!!state.motionAsk) + Number(!!fullscreenRequested));
+        }
         function focus(key) {
+            syncNavigation();
             state.focus = key; if (key && key.indexOf('video:') === 0) state.selectedId = key.slice(6);
             followTile(key);
             focusNext = key; dirty = true;
@@ -385,15 +398,23 @@ mgu.run({
             if (on) wakeControls();
             focus('player:fullscreen'); sync();
         }
-        function input(title, consume) {
+        async function input(title, consume) {
             if (parked.moving()) { note('Клавиатура доступна на стоянке'); return; }
             if (spelling) return;
-            spelling = true; sync();
-            spell(ctx.app, title).then(text => {
-                spelling = false;
+            spelling = true;
+            try {
+                if(ctx.display && ctx.display.setNativeInput)ctx.display.setNativeInput(true);
+                sync();
+                const text=await spell(ctx.app,title);
                 if (text && String(text).trim()) consume(String(text).trim());
-                ui.open('VIEW'); sync(); dirty = true;
-            }).catch(() => { spelling = false; note('Не удалось открыть клавиатуру. Повторите на стоянке.'); sync(); });
+                if(!ui.embedded)ui.open('VIEW');
+            } catch(error) {
+                note('Не удалось открыть клавиатуру. Повторите на стоянке.');
+            } finally {
+                spelling=false;
+                if(ctx.display && ctx.display.setNativeInput)ctx.display.setNativeInput(false);
+                sync(); dirty=true;
+            }
         }
         function search() {
             input('Поиск VK Видео', text => {
@@ -409,6 +430,7 @@ mgu.run({
         function back() {
             if (state.motionAsk) { dismissMotionDialog(); return true; }
             cancelScrub();
+            if(comments.close())return true;
             if (state.detail) {
                 const key = state.detail.returnFocus; state.detail = null; focus(key); return true;
             }
@@ -418,6 +440,8 @@ mgu.run({
             return false;
         }
         const actions = {
+            comments,
+            openComments(){if(!requireConnection()||state.mode!=='player')return;cancelScrub();if(state.fullscreen)fullscreen(false);comments.open();},
             musicMix() {
                 if (!requireConnection()) return;
                 if (state.feedWhich === 'music_mix' && state.loading) return;
@@ -608,6 +632,7 @@ mgu.run({
                 if (state.mode === 'settings') link.send({ cmd: 'cache_status' });
                 sync(); break;
             case 'disconnected':
+                comments.close(true);
                 focusIntent++;
                 dismissMotionDialog();
                 knownPlayerId=null;viewportKey='';cancelScrub();
@@ -620,10 +645,12 @@ mgu.run({
                 }
                 sync(); break;
             case 'hello': state.capabilities = Array.isArray(message.caps) ? message.caps : []; break;
+            case 'comments':comments.receive(message);break;
             case 'account': {
                 const oldNetwork = state.account.network, wasConnected = state.account.connected;
                 const wasSignedIn = state.auth.state === 'signed_in';
                 const identityChanged = message.user_id !== undefined && Number(message.user_id || 0) !== Number(state.account.user_id || 0);
+                if(identityChanged||message.network!==undefined&&message.network!==oldNetwork||message.connected!==undefined&&message.connected!==wasConnected)comments.close(true);
                 state.account = Object.assign({}, state.account, message);
                 if (typeof message.connected === 'boolean') {
                     if (message.connected) state.auth = { state: 'signed_in', name: message.name || '' };
@@ -764,7 +791,7 @@ mgu.run({
                 if (message.state === 'playing' && !message.buffering) {state.playError = '';state.playErrorDetails='';state.playErrorRef=null;}
                 if (message.id && message.id !== oldId) {
                     state.elapsed = state.total = 0;
-                    currentItem = state.items.filter(item => item.id === message.id)[0] || { id: message.id, title: message.title || '' }; state.currentItem = currentItem;
+                    currentItem = state.items.find(item => item.id === message.id) || { id: message.id, title: message.title || '' }; state.currentItem = currentItem;
                 }
                 holdPlayback();
                 if (state.mode === 'player' && oldPlayerState === 'preparing' && message.state === 'playing' && state.focus === 'player:stop') focus('player:toggle');
@@ -885,6 +912,13 @@ mgu.run({
                 else fullscreenRequested = false;
             }
             const full = fullscreenRequested && want;
+            // Keep the entire physical display for fullscreen video. Its
+            // native host and navigation history stay in place.
+            if(ui.embedded && gpu && gpu.info && gpu.info.embedBox && gpu.info.layer &&
+                    gpu.embedded===!!fullscreenRequested){
+                gpu.setEmbedded(!fullscreenRequested);ctx.display._place();
+            }
+            if(full&&state.comments){comments.close(true);focus('player:fullscreen');}
             if (state.fullscreen !== full) {
                 state.fullscreen = full; dirty = true; cancelScrub();
                 if (full) focus('player:fullscreen');
@@ -921,6 +955,23 @@ mgu.run({
             if (state.mode === 'player' && key && key.indexOf('player:') === 0) wakeControls();
         });
         if (ctx.onTouch) ctx.onTouch((phase,sx,sy,targetKey) => {
+            if(phase===1){
+                commentsControlTouch=!!state.comments&&typeof targetKey==='string'&&targetKey.indexOf('comments:')===0&&targetKey!=='comments:body';
+                commentsGesture=state.comments&&targetKey==='comments:body'?{pane:state.comments,x:sx,y:sy,ax:sx,ay:sy,dragged:false}:null;
+                if(commentsGesture)focus('comments:body');
+            }
+            if(commentsControlTouch){if(phase===3)commentsControlTouch=false;return false;}
+            if(commentsGesture){
+                const g=commentsGesture,scale=ctx.display&&ctx.display.place&&ctx.display.place.scale||1;
+                if(g.pane!==state.comments||!ui.isVisible('VIEW')||ui.hasFocus&&!ui.hasFocus('VIEW')){commentsGesture=null;return true;}
+                if(Math.max(Math.abs(sx-g.x),Math.abs(sy-g.y))>14*scale)g.dragged=true;
+                if(phase===2&&g.dragged){
+                    const dx=g.ax-sx,dy=g.ay-sy,delta=Math.abs(dy)>=Math.abs(dx)?dy:dx;
+                    if(Math.abs(delta)>=60*scale){comments.move(Math.sign(delta));g.ax=sx;g.ay=sy;}
+                }
+                if(phase===3){commentsGesture=null;if(!g.dragged&&targetKey==='comments:body')comments.select();}
+                return true;
+            }
             if (phase === 1) noticeTouch = targetKey === 'notice:details';
             if (noticeTouch) {
                 if (phase === 3) noticeTouch = false;
@@ -955,6 +1006,13 @@ mgu.run({
         });
         if (ctx.onTap) ctx.onTap(() => wakeControls());
         if (ctx.onBack) ctx.onBack(back);
+        if (ctx.onHostBack) ctx.onHostBack(()=>{
+            if(state.mode==='home' && state.feedWhich!=='home' && !backStack.length && !state.detail && !state.comments){
+                load('home');return;
+            }
+            if(fullscreenRequested && !state.fullscreen){fullscreen(false);return;}
+            back();
+        });
         if (ctx.onSwipe) ctx.onSwipe(delta => {
             if (!browsing() || state.detail) return false;
             if (carousel()) {
@@ -975,7 +1033,10 @@ mgu.run({
         });
         if (ctx.onLayout) ctx.onLayout(() => {cancelScrub();viewportKey='';dirty=true;});
         ctx.loop('VIEW', 4, () => {
+            syncNavigation();
             const now = Date.now(); sync();
+            comments.tick();
+            if(state.volume&&state.volume.until>0&&now>=state.volume.until){state.volume=null;dirty=true;}
             const tile = state.connected && browsing() && !appHidden && !viewHidden && !viewCovered &&
                 state.focus && state.focus.indexOf('video:') === 0 ? state.focus.slice(6) : null;
             if (tile !== warmTile) { warmTile=tile; warmSince=now; warmSent=false; }
@@ -1000,9 +1061,13 @@ mgu.run({
                 state.remoteAt = 0; state.remote = { error: 'Страница телефона не ответила. Обновите QR-код.' };clientFailure('UI_TIMEOUT',state.remote.error); dirty = true;
             }
             if (now - lastClock > 1000) {
-                lastClock = now; state.authRemaining = Math.max(0, Math.ceil((state.authUntil - now) / 1000)) || 0;
-                state.remoteRemaining = Math.max(0, Math.ceil((state.remoteUntil - now) / 1000)) || 0;
-                if (state.mode === 'profile' || state.mode === 'phone') dirty = true;
+                lastClock = now;
+                const authRemaining = Math.max(0, Math.ceil((state.authUntil - now) / 1000)) || 0;
+                const remoteRemaining = Math.max(0, Math.ceil((state.remoteUntil - now) / 1000)) || 0;
+                if ((state.mode === 'profile' && authRemaining !== state.authRemaining) ||
+                        (state.mode === 'phone' && remoteRemaining !== state.remoteRemaining)) dirty = true;
+                state.authRemaining = authRemaining;
+                state.remoteRemaining = remoteRemaining;
             }
             if (dirty || !last) {
                 dirty = false;
@@ -1032,19 +1097,32 @@ mgu.run({
                 link.send({cmd:'background_view',value:value});
         }
         if (ctx.app && ctx.app.on) {
+            ctx.app.on('shutdown',()=>volume.close());
             ctx.app.on('changeVisibility', ev => { if (ev && typeof ev.visible === 'boolean') {appHidden = !ev.visible;sync();reportView(appHidden?'hidden':'visible');} });
+        }
+        if (ctx.onHostBack) {
+            ui.onVisible((name,on)=>{
+                if(!ui.embedded || name!=='VIEW')return;
+                viewHidden=!on;
+                if(on){appHidden=false;viewCovered=false;}
+                sync();reportView(on?'visible':'hidden');
+            });
+            ui.onFocus((name,on)=>{
+                if(!ui.embedded || name!=='VIEW')return;
+                viewCovered=!on;sync();reportView(on?'focused':'covered');
+            });
         }
         if (ui.comp) {
             const screen = ui.comp('VIEW');
             if (screen && screen.on) {
                 screen.on('visible', ev => {
-                    if (!ev || typeof ev.visible !== 'boolean') return;
+                    if (ui.embedded || !ev || typeof ev.visible !== 'boolean') return;
                     viewHidden = !ev.visible;
                     if (ev.visible) { appHidden = false; viewCovered = false; }
                     reportView(viewHidden?'hidden':'visible');
                     sync();
                 });
-                screen.on('focus', ev => { if (ev && typeof ev.focus === 'boolean') {viewCovered = !ev.focus;sync();reportView(viewCovered?'covered':'focused');} });
+                screen.on('focus', ev => { if (!ui.embedded && ev && typeof ev.focus === 'boolean') {viewCovered = !ev.focus;sync();reportView(viewCovered?'covered':'focused');} });
             }
         }
         skipInput.listen(ctx, command => {

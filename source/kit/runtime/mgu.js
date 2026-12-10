@@ -196,7 +196,8 @@ class Ui {
         const c = this.comp(name);
         if (c) c.on('action', (ev) => { log.info('click ' + name); Promise.resolve().then(() => fn(ev || {})).catch((e) => log.error('click ' + name, e)); });
     }
-    open(stateName) { if(this.entry&&this.entry.closed)return Promise.resolve();this._raise(stateName); return this._try('open ' + stateName, this.rhmi.openState(stateName)); }
+    open(stateName) { if(this.entry&&this.entry.closed)return Promise.resolve();if(this.embedded && stateName==='VIEW')return Promise.resolve();
+        this._raise(stateName); return this._try('open ' + stateName, this.rhmi.openState(stateName)); }
     /**
      * Which of our screens is in front: the visible one raised last. The HMI's stack is no help here: it keeps
      * a screen listed (so visible) while another of ours covers it, e.g. a menu opened from a drawn page.
@@ -220,7 +221,7 @@ class Ui {
         if(stateName===((SPEC.screens||[])[0]||{}).name && this.entry) {
             this.entry.cancel();this._setVisible(stateName,false);
         }
-        return this._try('close ' + stateName, this.rhmi.closeState(stateName));
+        return this._try('close ' + stateName, this.rhmi.closeState(this.embedded && stateName==='VIEW' ? 'EMBED_0' : stateName));
     }
     isVisible(stateName) { return !!this._visible[stateName]; }
     /** false while an HMI popup covers the (visible) screen */
@@ -600,6 +601,11 @@ async function runInner(impl) {
          * pushed left with nothing further left (the edge: its previous page, else the screen closes);
          * true = the app took it (else the kit's own).
          */
+        onHostBack(fn) { display.hostBack=fn; },
+        navigationDepth(depth) {
+            if(ui.embedded && ui.isVisible('VIEW') && ui.hostHistory)
+                ui.hostHistory.sync(depth + (display.sheet ? 1 : 0));
+        },
         onBack(fn) { display.onBack = fn; },
         /** focus(key): the controller onto the page's target key (cv.target), e.g. the tile a Back returns to. */
         focus(key) { display.focusPage(key); },
@@ -688,12 +694,48 @@ async function runInner(impl) {
     // visibility of our states (pauses rendering when the user leaves); the HMI's settings screen too (the
     // drawn screen gives way to it: display.js)
     const tracked = (SPEC.screens || []).concat(SPEC.settings && SPEC.settings.length ? [{ name: 'SETTINGS' }] : []);
+    const root=tracked[0],hosts=[],visibleHosts=new Set();
+    const flag=value=>value===true || value===1 || value==='true' || value==='1';
+    let hostHide=null;
+    if(root && root.embedDepth){
+        ui.hostHistory=new (require('./entry').HostHistory)(root.embedDepth,
+            (from,to)=>to>from ? ui.rhmi.openState(hosts[to]) : ui.rhmi.closeState(hosts[from]),
+            ()=>{
+                if(display.sheet)display._sheetResult(()=>display.sheet.back());
+                else if(display.hostBack)display.hostBack();
+            });
+        for(let level=0;level<=root.embedDepth;level++){
+            const st=ui.comp('EMBED_'+level);
+            hosts.push(st);
+            if(!st)continue;
+            function front(){
+                if(!ui.embedded || ui.entry && ui.entry.closed)return;
+                clearTimeout(hostHide);visibleHosts.add(level);
+                ui.hostHistory.shown(level);
+                ui._raise(root.name);ui._setVisible(root.name,true);ui._setFocus(root.name,true);
+            }
+            st.on('visible',ev=>{
+                if(!ui.embedded)return;
+                if(ev && flag(ev.visible)){front();return;}
+                visibleHosts.delete(level);
+                if(!visibleHosts.size){
+                    clearTimeout(hostHide);
+                    hostHide=setTimeout(()=>{if(!visibleHosts.size && ui.embedded)ui._setVisible(root.name,false);},80);
+                }
+            });
+            st.on('focus',ev=>{
+                if(!ui.embedded)return;
+                if(ev && flag(ev.focus))front();
+                else if(level===ui.hostHistory.level && ui.hostHistory.pending===null)ui._setFocus(root.name,false);
+            });
+        }
+    }
     tracked.forEach((s) => {
         const st = ui.comp(s.name);
-        if (st && st.on) st.on('visible', (ev) => { if (ev && ev.visible) ui._raise(s.name); ui._setVisible(s.name, !!(ev && ev.visible)); });
+        if (st && st.on) st.on('visible', (ev) => { if(ui.embedded && s===root)return; if (ev && ev.visible) ui._raise(s.name); ui._setVisible(s.name, !!(ev && ev.visible)); });
         // a popup over the screen (options, warnings, calls) takes its focus: the display hides
         // the GPU overlay meanwhile, so the popup is never covered
-        if (st && st.on) st.on('focus', (ev) => ui._setFocus(s.name, !(ev && ev.focus === false)));
+        if (st && st.on) st.on('focus', (ev) => { if(!ui.embedded || s!==root)ui._setFocus(s.name, !(ev && ev.focus === false)); });
     });
     // the status for MainApp follows our screens' visibility, as the Store's does: behind Home the HMI
     // keeps ROOT_APP in the app's stack, only the screen's own visible event says it went. A screen that
@@ -705,13 +747,18 @@ async function runInner(impl) {
         if (anyShown()) { life.setShown(true); return; }
         hideTimer = setTimeout(() => { if (!anyShown()) life.setShown(false); }, 800);
     });
-    app.on('changeVisibility', (d) => { if (d && d.visible === false) { clearTimeout(hideTimer); life.setShown(false); } });
+    app.on('changeVisibility', (d) => { if (d && d.visible === false) { clearTimeout(hideTimer); if(ui.entry)ui.entry.forgetTap(); life.setShown(false); } });
     ui.rhmi.on('applicationStackChanged', (stack) => {
+        if(ui.embedded && (!stack || !Object.keys(stack).length))return;
         const shown = stack && Object.keys(stack).length > 0 && ('ROOT_APP' in stack);
         Promise.resolve().then(() => (shown ? app.registerHmiVisible() : app.unregisterHmiVisible()))
             .catch((e) => log.warn('hmi visible: ' + e));
         const open = [].concat.apply([], Object.keys(stack || {}).map((k) => stack[k] || []));
         tracked.forEach((s) => {
+            if(ui.embedded && s===root){
+                if(!shown){visibleHosts.clear();ui._setVisible(root.name,false);}
+                return;
+            }
             const st = ui.comp(s.name);
             if (st) ui._setVisible(s.name, open.indexOf(st.getId ? st.getId() : -1) >= 0);
             // back in front (reopened after Home or another app): the HMI does not always say the
@@ -731,17 +778,37 @@ async function runInner(impl) {
     const mainState = ui.comp(mainName);
     const mapped = {};
     await Promise.all(entryUuids.map((uuid) => enableEntry(app, ui.rhmi, uuid, mainState)
-        .then(() => { mapped[uuid] = true; log.info('mapped entry ' + uuid + ' -> ' + mainName); })
+        .then(() => { mapped[uuid] = mainState; log.info('mapped entry ' + uuid + ' -> ' + mainName); })
         .catch((e) => log.error('map entry state', e))));
     const entry=ui.entry=new (require('./entry').Entry)({
-        prepare:uuid=>(mapped[uuid] ? Promise.resolve() : enableEntry(app,ui.rhmi,uuid,mainState).then(()=>{mapped[uuid]=true;}))
-            .then(()=>mainState&&mainState.updateResources ? mainState.updateResources().catch(()=>{}) : null),
+        prepare:async uuid=>{
+            const gpu=display.gpu;
+            if(hosts.length && gpu && !gpu.ready){
+                await new Promise(resolve=>{
+                    const done=()=>{clearTimeout(timer);gpu.removeListener('ready',done);resolve();};
+                    const timer=setTimeout(done,800);gpu.once('ready',done);
+                });
+            }
+            // BMW owns the page history even when the renderer only offers a layer.
+            const nativePages=!!(hosts[0] && gpu && gpu.ready && gpu.info &&
+                (gpu.info.embedBox || gpu.info.layer) && gpu.info.controller && gpu.touch && display.layout()==='full');
+            const embed=!!(nativePages && gpu.info.embedBox);
+            const state=nativePages ? hosts[0] : mainState;
+            log.info('navigation: ' + (nativePages ? 'BMW pages, '+(embed?'embed':'layer') : 'VIEW'));
+            if(mapped[uuid]!==state){await enableEntry(app,ui.rhmi,uuid,state);mapped[uuid]=state;}
+            ui.embedded=nativePages;
+            if(ui.hostHistory)ui.hostHistory.reset();
+            visibleHosts.clear();clearTimeout(hostHide);
+            if(gpu && gpu.setEmbedded){gpu.setEmbedded(embed);display._place();}
+            if(!nativePages && state && state.updateResources)await state.updateResources().catch(()=>{});
+        },
         open:uuid=>ui.rhmi.openEntryState(uuid),
-        shown:()=>{ui._raise(mainName);ui._setVisible(mainName,true);},
-        close:()=>ui.rhmi.closeState(mainName).catch(()=>{}),
+        openMapped:uuid=>ui.rhmi.openState(mapped[uuid]),
+        shown:()=>{if(ui.embedded && ui.hostHistory.level<0)ui.hostHistory.shown(0);ui._raise(mainName);ui._setVisible(mainName,true);},
+        close:()=>ui.rhmi.closeState(ui.embedded?hosts[0]:mainName).catch(()=>{}),
         error:error=>log.error('open entry state',error)
     });
-    const openEntry=(uuid,tries)=>entry.open(uuid,tries);
+    const openEntry=(uuid,tries)=>entry.tap(uuid,tries);
     // a tap on the home-screen widget opens the app
     widget.onTap(() => { if (entryUuids[0]) openEntry(entryUuids[0]); });
     app.on('entryPointExecute', (uuid, reason, name) => {
