@@ -271,6 +271,10 @@ def publish(repository, out):
     if version_release.get('draft'):
         gh.api('releases/' + str(version_release['id']), 'PATCH',
                {'draft': False, 'make_latest': 'true', 'tag_name': tag})
+    if visibility == 'public':
+        # Draft assets can have temporary untagged URLs until the release is published.
+        published = gh.release(tag)
+        uploaded = {asset['name']: asset for asset in published['assets']}
     for row in catalog['components']:
         asset = uploaded[row['artifact']['name']]
         row['artifact']['url'] = artifact_url(asset, repository, repo['private'])
