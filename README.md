@@ -58,7 +58,7 @@ VDrive основан на [RideTube](https://github.com/JustAnotherPU/ridetube)
 ## Текущие выпуски
 
 - [VDrive 1.2.0](https://github.com/Bali-lang/VDrive/releases/tag/v1.2.0) — VK Видео и ТВ.
-- [ЯDrive 1.0.0](https://github.com/Bali-lang/VDrive/releases/tag/yamusic-v1.0.0) — независимый клиент Яндекс Музыки с поиском, библиотекой, очередью и «Моей волной».
+- [ЯDrive 1.0.2](https://github.com/Bali-lang/VDrive/releases/tag/yamusic-v1.0.2) — независимый клиент Яндекс Музыки с поиском, библиотекой, очередью и «Моей волной».
 
 ## Установка и обновление
 
@@ -72,7 +72,7 @@ VDrive основан на [RideTube](https://github.com/JustAnotherPU/ridetube)
 ## Исходники и сборка
 
 - `source/` — точные соответствующие исходники VDrive 1.2.0;
-- `development/yamusic/source/` — исходники ЯDrive 1.0.0;
+- `development/yamusic/source/` — исходники ЯDrive 1.0.2;
 - `release-inputs/` — три проверяемых по SHA-256 бинарных входа исходного сборщика;
 - `source/vendor/` — исходники и инструкции сборки декодера и live-remux,
   включая исходный FFmpeg; исходники yt-dlp также находятся в `ytdlp.pyz`;

@@ -9,7 +9,7 @@ const WheelGate=require('./wheel_gate').WheelGate;
 const WarmCache=require('./warm_cache').WarmCache;
 const SocketWriter=require('./socket_writer').SocketWriter;
 
-const VERSION='1.0.0';
+const VERSION='1.0.2';
 // The artwork directory is private to this daemon. Recover its LRU order from
 // mtimes once after restart; accepted reads and atomic writes then maintain it.
 function artworkIndex(directory){

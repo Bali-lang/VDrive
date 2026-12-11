@@ -2,7 +2,7 @@
   "id": "maga_yamusic",
   "title": "ЯDrive",
   "description": "Неофициальный клиент Яндекс Музыки: Моя волна, поиск, библиотека, плейлисты и очередь.",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "license": "GPL-3.0-or-later",
   "vendor": "maga",
   "loggingId": "OAYM",

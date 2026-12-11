@@ -35,7 +35,7 @@ assert.strictEqual(waves,1,'My Wave card starts the personal radio');
 
 let picked = -1;
 const full = frame('player', {volume:{muted:true}}, {queueItem:index=>{picked=index;}});
-assert(full.texts.includes('Далее'));
+assert(full.texts.includes('Очередь'));
 assert(full.target('player:toggle').w>=64 && full.target('player:toggle').h>=64,'BMW transport button remains usable');
 assert(full.texts.includes('ЗВУК BMW ВЫКЛЮЧЕН'));
 assert(full.texts.includes('FLAC · Lossless · 24 бит · 44,1 кГц'));

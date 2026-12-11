@@ -1,7 +1,7 @@
 {
   "id": "maga-yamusic-d",
   "kind": "tool",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "license": "GPL-3.0-or-later",
   "title": "ЯDrive service",
   "description": "Неофициальный клиент Яндекс Музыки для BMW MGU.",

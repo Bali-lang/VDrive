@@ -146,7 +146,7 @@ def main(args):
     target.mkdir(parents=True)
     components = []
     for name, kind, title, requires in [
-        (APP, 'app', 'ЯDrive', {'maga-yamusic-d': VERSION, 'mgu-render': '0.6.11', 'mgu-inputgate': '1.0.0'}),
+        (APP, 'app', 'ЯDrive', {'maga-yamusic-d': '1.0.0', 'mgu-render': '0.6.11', 'mgu-inputgate': '1.0.0'}),
         ('maga-yamusic-d', 'tool', 'ЯDrive service', component['requires'])
     ]:
         file = dest / (name + '@' + VERSION + '.tgz')
